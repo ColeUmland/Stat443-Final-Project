@@ -8,3 +8,26 @@ date: "2026-11-20"
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 ```
+library(nhanesA)
+library(tidyverse)
+
+demo_raw <- nhanes("DEMO_J")
+huq_raw  <- nhanes("HUQ_J")
+bmx_raw  <- nhanes("BMX_J")
+mcq_raw  <- nhanes("MCQ_J")
+alq_raw  <- nhanes("ALQ_J")
+
+demo <- demo_raw %>%
+  select(SEQN, RIAGENDR, RIDAGEYR, RIDRETH3, DMDEDUC2, DMDMARTL, INDFMPIR)
+
+huq <- huq_raw %>%
+  select(SEQN, HUQ010)
+
+bmx <- bmx_raw %>%
+  select(SEQN, BMXBMI, BMXWAIST, BMXHT, BMXWT)
+
+mcq <- mcq_raw %>%
+  select(SEQN, MCQ160A, MCQ160B, MCQ160C, MCQ160D, MCQ160E, MCQ160F)
+
+alq <- alq_raw %>%
+  select(SEQN, ALQ111, ALQ121, ALQ130)
