@@ -8,6 +8,8 @@ date: "2026-11-20"
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 ```
+
+```{r}
 library(nhanesA)
 library(tidyverse)
 
@@ -38,3 +40,4 @@ nhanes_data <- demo %>%
   full_join(mcq, by = "SEQN") %>%
   full_join(alq, by = "SEQN") %>%
   arrange(SEQN)
+```
