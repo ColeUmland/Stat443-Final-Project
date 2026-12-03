@@ -10,6 +10,7 @@ knitr::opts_chunk$set(echo = TRUE)
 ```
 
 ```{r}
+#Loading in the data
 library(nhanesA)
 library(tidyverse)
 
@@ -87,43 +88,39 @@ nhanes_data <- nhanes_data %>%
     Average_Drinks = ALQ130
   )
 ```
+
 ```{r}
-# Change Don't know and refused responses in the columns to NA
+# Change "Don't know" and "refused" responses in the columns to NA
 nhanes_data <- nhanes_data %>%
   mutate(
     General_Health = na_if(General_Health, "Don't know"),
     General_Health = na_if(General_Health, "Refused"),
-    
     Drinking_Frequency = na_if(Drinking_Frequency, "Don't know"),
     Drinking_Frequency = na_if(Drinking_Frequency, "Refused"),
-    
     Arthritis = na_if(Arthritis, "Don't know"),
-    
     Congestive_Heart_Failure = na_if(Congestive_Heart_Failure, "Don't know"),
-    
     Coronary_Heart_Disease = na_if(Coronary_Heart_Disease, "Don't know"),
-    
     Angina = na_if(Angina, "Don't know"),
-    
     Heart_Attack = na_if(Heart_Attack, "Don't know"),
-    
     Stroke = na_if(Stroke, "Don't know"),
-    
     Education = na_if(Education, "Don't know"),
-    
     Education = na_if(Education, "Refused"),
-    
     Drinking_Frequency = na_if(Drinking_Frequency, "Refused"),
-    
     Marital_Status = na_if(Marital_Status, "Refused")
 )
-```
 
-```{r}
 #Average drinks each time an individual chooses to drink had some weird codes.
 #These codes included 777 and 999, which people likely aren't drinking that many drinks.
 #The number of drinks jumped from 15 to 777, so we made each number higher than 15 NA.
 nhanes_data <- nhanes_data %>%
   mutate(Average_Drinks = ifelse(Average_Drinks > 15, NA, Average_Drinks))
+
+#Neaten the General_Health responses
+nhanes_data <- nhanes_data %>%
+  mutate(General_Health = recode(General_Health, "Poor?" = "Poor")) %>%
+  mutate(General_Health = recode(General_Health, "Fair, or" = "Fair")) %>%
+  mutate(General_Health = recode(General_Health, "Good," = "Good")) %>%
+  mutate(General_Health = recode(General_Health, "Very good," = "Very Good")) %>%
+  mutate(General_Health = recode(General_Health, "Excellent," = "Excellent"))
 ```
 
