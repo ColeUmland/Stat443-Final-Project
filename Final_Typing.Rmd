@@ -1,0 +1,133 @@
+---
+title: "Final typing"
+names: "Cole Umland, Caleb Dibble, Jadyn Irish"
+output: html_document
+date: "2026-11-20"
+editor_options: 
+  markdown: 
+    wrap: 72
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+library(nhanesA) 
+library(tidyverse)
+
+demo_raw <- nhanes("DEMO_J") 
+huq_raw <- nhanes("HUQ_J") 
+bmx_raw <- nhanes("BMX_J") 
+mcq_raw <- nhanes("MCQ_J") 
+alq_raw <- nhanes("ALQ_J")
+
+demo <- demo_raw %>% select(SEQN, RIAGENDR, RIDAGEYR, RIDRETH3, DMDEDUC2, DMDMARTL, INDFMPIR)
+
+huq <- huq_raw %>% select(SEQN, HUQ010)
+
+bmx <- bmx_raw %>% select(SEQN, BMXBMI, BMXWAIST, BMXHT, BMXWT)
+
+mcq <- mcq_raw %>% select(SEQN, MCQ160A, MCQ160B, MCQ160C, MCQ160D, MCQ160E, MCQ160F)
+
+alq <- alq_raw %>% select(SEQN, ALQ111, ALQ121, ALQ130)
+
+nhanes_data <- demo %>% full_join(huq, by = "SEQN") %>% full_join(bmx, by = "SEQN") %>% full_join(mcq, by = "SEQN") %>% full_join(alq, by = "SEQN") %>% arrange(SEQN)
+```
+
+# Introduction
+
+The `nhanesA` library contains modules with information on general
+health of a sample of individuals. NhanesA also runs on a two year
+cycle, so we were careful to join only on data from 2017 - 2018.Each
+data set contains unique information and we choose four to predict the
+general health of each individual. We choose to join the modules `demo`,
+`bmx`, `mcq`, and `alq`. In order, these contain information about
+demographics, body mass measurements, chronic medical conditions, and
+alcoholic tendencies. After joining these three data sets, we have 20
+predictor variables and 9254 individuals (rows) to use for predictive
+purposes. Our response variable is `HUQ010`, or health status and it is
+categorized via Likert scale. (i.e. Poor, Fair, Good, Very Good,
+Excellent).
+
+#### Which Nhanes modules did we choose and why?
+
+`demo`
+
+-   This module contains information on common human demographics, such
+    as age, gender, race, education, marital status and income to
+    poverty ratio.
+
+-   We expect this information can give us broad stroke information
+    about health status trends across our sample. We hope we can use
+    graphs and charts to summarize our findings across these columns
+
+`bmx`
+
+-   This module contains information on body mass measurements, such as
+    BMI, Waist circumference, height, and weight.
+
+-   We expect this information to give us our most useful predictive
+    capacity as these are well known and measured health metrics and
+    standards.
+
+`mcq`
+
+-   This module contains information on medical health conditions.
+    Columns in this set include presence of arthritis, congestive heart
+    failure, coronary heart disease, and angina. Also included is if the
+    individuals has had a heart attack or stroke.
+
+-   We expect these metrics to negatively effect individual's health
+    status as theses are chronic health conditions and and/or
+    emergencies
+
+`alq`
+
+-   This module contains information on alcoholic tendencies including
+    if they have ever drank alcohol, how often they've consumed alcohol
+    in the last year (never, 1-2 times, once a month, 2-3 times a month,
+    once a week, twice a week, 3-4 times a week, nearly every day, and
+    every day), and their average drinks each time they drink.
+
+-   Our group contains three sober collegiate students and we are
+    interested if drinking can positively effect health status. The New
+    Year is approaching and what better time to try something new if it
+    can positively effect our lives.
+
+#### Motivation
+
+The goal of this project to uncover if we can predict the health status
+of individuals using our joined modules from 2017 - 2018 which contain
+metrics about health.
+
+#### Warning about joining on `SEQN`
+
+-   We decided to join our modules on if we had an individuals health
+    status or not. So we kept every individual acorss all of our modules
+    if we had their response variable. In doing so, we encountered, for
+    example, having an individuals alcoholic information, but not there
+    information on medical health conditions. This left our data set
+    with missing values across multiple columns for certain individuals.
+    This comes from the fact that certain modules are only available to
+    eligible individuals. We only have information in the `alq` module
+    for individuals at or above the age of 18. This comes from standard
+    healthcare practice as asking individuals under 18 about their
+    alcoholic consumption may be disrespectful or redundant.
+
+-   To address these missing values we will impute or ignore them on a
+    case to case basis in our "Missing Value Practices" section
+
+#### 
+
+# NEXT STEPS
+
+1) Type missing values explanation
+
+2) Train and test splits
+
+3) pipeline (imputation)
+
+4) fitting a model
+
+5) model comparison
