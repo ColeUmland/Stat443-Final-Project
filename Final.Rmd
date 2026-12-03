@@ -19,21 +19,28 @@ bmx_raw  <- nhanes("BMX_J")
 mcq_raw  <- nhanes("MCQ_J")
 alq_raw  <- nhanes("ALQ_J")
 
+#Demographic Information
 demo <- demo_raw %>%
   select(SEQN, RIAGENDR, RIDAGEYR, RIDRETH3, DMDEDUC2, DMDMARTL, INDFMPIR)
 
+#Health Status (What we are trying to predict)
 huq <- huq_raw %>%
   select(SEQN, HUQ010)
 
+#Body Measures
 bmx <- bmx_raw %>%
   select(SEQN, BMXBMI, BMXWAIST, BMXHT, BMXWT)
 
+#Medical Conditions
 mcq <- mcq_raw %>%
   select(SEQN, MCQ160A, MCQ160B, MCQ160C, MCQ160D, MCQ160E, MCQ160F)
 
+#Alcohol
 alq <- alq_raw %>%
   select(SEQN, ALQ111, ALQ121, ALQ130)
 
+#The data set we will use
+#This joins together the above 
 nhanes_data <- demo %>%
   full_join(huq, by = "SEQN") %>%
   full_join(bmx, by = "SEQN") %>%
@@ -41,4 +48,44 @@ nhanes_data <- demo %>%
   full_join(alq, by = "SEQN") %>%
   arrange(SEQN)
 ```
+
+```{r}
+#Making the data set understandable (removing code names)
+nhanes_data <- nhanes_data %>%
+  rename(
+    #Participant ID
+    Participant_ID = SEQN,
+
+    #Demographic Information
+    Gender = RIAGENDR,
+    Age = RIDAGEYR,
+    Race = RIDRETH3,
+    Education = DMDEDUC2,
+    Marital_Status = DMDMARTL,
+    Income_Poverty_Ratio = INDFMPIR,
+
+    #Health Status (Response Variable)
+    General_Health = HUQ010,
+
+    #Body Measures
+    BMI = BMXBMI,
+    Waist_Circumference = BMXWAIST,
+    Height = BMXHT,
+    Weight = BMXWT,
+
+    #Medical Conditions
+    Arthritis = MCQ160A,
+    Congestive_Heart_Failure = MCQ160B,
+    Coronary_Heart_Disease = MCQ160C,
+    Angina = MCQ160D,
+    Heart_Attack = MCQ160E,
+    Stroke = MCQ160F,
+
+    #Alcohol Use
+    Ever_Drank_Alcohol = ALQ111,
+    Drinking_Frequency = ALQ121,
+    Average_Drinks = ALQ130
+  )
+```
+
 
