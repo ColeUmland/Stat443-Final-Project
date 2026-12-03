@@ -2,7 +2,7 @@
 title: "Final"
 names: "Cole Umland, Caleb Dibble, Jadyn Irish"
 output: html_document
-date: "2026-11-20"
+date: "2026-12-18"
 ---
 
 ```{r setup, include=FALSE}
@@ -40,7 +40,7 @@ alq <- alq_raw %>%
   select(SEQN, ALQ111, ALQ121, ALQ130)
 
 #The data set we will use
-#This joins together the above 
+#This joins together the above by SEQN, which is an identifier that is constant between groups.
 nhanes_data <- demo %>%
   full_join(huq, by = "SEQN") %>%
   full_join(bmx, by = "SEQN") %>%
@@ -88,4 +88,11 @@ nhanes_data <- nhanes_data %>%
   )
 ```
 
+```{r}
+#Average drinks each time an individual chooses to drink had some weird codes.
+#These codes included 777 and 999, which people likely aren't drinking that many drinks.
+#The number of drinks jumped from 15 to 777, so we made each number higher than 15 NA.
+nhanes_data <- nhanes_data %>%
+  mutate(Average_Drinks = ifelse(Average_Drinks > 15, NA, Average_Drinks))
+```
 
