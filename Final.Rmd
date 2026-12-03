@@ -41,3 +41,4 @@ nhanes_data <- demo %>%
   full_join(alq, by = "SEQN") %>%
   arrange(SEQN)
 ```
+
