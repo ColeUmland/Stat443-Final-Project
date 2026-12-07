@@ -124,3 +124,209 @@ nhanes_data <- nhanes_data %>%
   mutate(General_Health = recode(General_Health, "Excellent," = "Excellent"))
 ```
 
+# Pipeline
+
+```{r}
+
+```
+
+```{r}
+library(mice)
+library(tidyverse)
+
+# Convert character/labelled categorical columns to factors
+nhanes_imp_prep <- nhanes_data %>%
+  mutate(
+    Gender = factor(Gender),
+    Race = factor(Race),
+    Education = factor(Education),
+    Marital_Status = factor(Marital_Status),
+    General_Health = factor(
+      General_Health,
+      levels = c("Poor", "Fair", "Good", "Very Good", "Excellent"),
+      ordered = TRUE
+    ),
+    across(
+      c(Arthritis, Congestive_Heart_Failure, Coronary_Heart_Disease,
+        Angina, Heart_Attack, Stroke, Ever_Drank_Alcohol, Drinking_Frequency),
+      factor
+    ),
+    age_bin = cut(
+      Age,
+      breaks = c(-Inf, 17, 19, 29, 39, 49, 59, 69, 79, Inf),
+      labels = c("0-17", "18-19", "20-30", "30-40", "40-50",
+                 "50-60", "60-70", "70-80"),
+      right = TRUE
+    )
+  )
+
+############## 2 ##############
+
+impute_by_bin <- function(dat, m = 5, maxit = 10, seed = 443) {
+  bins <- levels(dat$age_bin)
+  mids_list <- list()
+
+  for (i in seq_along(bins)) {
+    b <- bins[i]
+    sub_df <- dat %>%
+      filter(age_bin == b) %>%
+      select(-age_bin)
+
+    if (nrow(sub_df) == 0) next
+
+    init <- mice(sub_df, maxit = 0, printFlag = FALSE)
+    meth <- init$method
+    pred <- init$predictorMatrix
+
+    # Do not use Participant_ID or Age as predictors inside narrow age bins
+    id_or_age <- intersect(c("Participant_ID", "Age"), names(sub_df))
+    meth[id_or_age] <- ""
+    pred[, id_or_age] <- 0
+    pred[id_or_age, ] <- 0
+
+    # Skip imputing or using columns that are all NA or have <= 1 unique non-NA value
+    for (col in names(sub_df)) {
+      vals <- na.omit(sub_df[[col]])
+      if (length(unique(vals)) <= 1) {
+        meth[col] <- ""
+        pred[, col] <- 0
+        pred[col, ] <- 0
+      }
+    }
+
+    imp_b <- mice(
+      sub_df,
+      m = m,
+      maxit = maxit,
+      method = meth,
+      predictorMatrix = pred,
+      seed = seed + i,
+      printFlag = FALSE
+    )
+
+    mids_list[[b]] <- imp_b
+  }
+
+  # Combine all bin-level mids objects into one mids object
+  Reduce(rbind, mids_list)
+}
+
+imp_binned <- impute_by_bin(nhanes_imp_prep, m = 5, maxit = 10, seed = 443)
+
+############### 3 #################
+# Check convergence and imputed values
+plot(imp_binned)
+head(imp_binned$imp$BMI)
+
+# Extract first completed dataset
+completed_1 <- complete(imp_binned, 1)
+
+# Fit analysis model across all m imputations and pool
+fit <- with(imp_binned, lm(BMI ~ Age + Gender + Income_Poverty_Ratio))
+summary(pool(fit))
+```
+
+```{r}
+library(tidyverse)
+
+# Helper to match a target label (case-insensitive) against a column's existing values/levels
+match_level <- function(x, pattern) {
+  lvls <- if (is.factor(x)) levels(x) else unique(na.omit(as.character(x)))
+  hit <- grep(pattern, lvls, ignore.case = TRUE, value = TRUE)
+  if (length(hit) == 0) stop(paste("No level matching:", pattern))
+  hit[1]
+}
+
+disease_cols <- c(
+  "Arthritis", "Congestive_Heart_Failure", "Coronary_Heart_Disease",
+  "Angina", "Heart_Attack", "Stroke"
+)
+
+nhanes_imputed <- nhanes_data %>%
+  mutate(
+    # 1. Age <= 20: "No" to drinking and all diseases
+    Ever_Drank_Alcohol = if_else(
+      Age <= 20 & is.na(Ever_Drank_Alcohol),
+      match_level(Ever_Drank_Alcohol, "^no$"),
+      as.character(Ever_Drank_Alcohol)
+    ),
+    Drinking_Frequency = if_else(
+      Age <= 20 & is.na(Drinking_Frequency),
+      if (is.numeric(Drinking_Frequency)) "0" else match_level(Drinking_Frequency, "never|no|0"),
+      as.character(Drinking_Frequency)
+    ),
+    Average_Drinks = if_else(
+      Age <= 20 & is.na(Average_Drinks),
+      "0",
+      as.character(Average_Drinks)
+    ),
+    across(
+      all_of(disease_cols),
+      ~ if_else(
+        Age <= 20 & is.na(.x),
+        match_level(.x, "^no$"),
+        as.character(.x)
+      )
+    ),
+
+    # 2. Age 18-20 with missing Education: HS diploma / GED
+    Education = if_else(
+      Age >= 18 & Age <= 20 & is.na(Education),
+      match_level(Education, "high school|ged|hs"),
+      as.character(Education)
+    ),
+
+    # 3. Age < 20: not married ("Never married" in NHANES DMDMARTL)
+    Marital_Status = if_else(
+      Age < 20 & is.na(Marital_Status),
+      match_level(Marital_Status, "never married|not married|single"),
+      as.character(Marital_Status)
+    )
+  )
+
+# Restore original factor/numeric types and apply "minimum for every column"
+nhanes_imputed <- nhanes_imputed %>%
+  mutate(
+    General_Health = factor(
+      General_Health,
+      levels = c("Poor", "Fair", "Good", "Very Good", "Excellent"),
+      ordered = TRUE
+    ),
+    Average_Drinks = as.numeric(Average_Drinks),
+    Drinking_Frequency = if (is.numeric(nhanes_data$Drinking_Frequency)) {
+      as.numeric(Drinking_Frequency)
+    } else {
+      factor(Drinking_Frequency, levels = levels(factor(nhanes_data$Drinking_Frequency)))
+    }
+  )
+
+# Restore factor levels for categorical columns that were converted to character above
+char_to_factor_cols <- setdiff(
+  c("Gender", "Race", "Education", "Marital_Status", "Ever_Drank_Alcohol", disease_cols),
+  "General_Health"
+)
+
+for (col in char_to_factor_cols) {
+  orig_lvls <- levels(factor(nhanes_data[[col]]))
+  nhanes_imputed[[col]] <- factor(nhanes_imputed[[col]], levels = orig_lvls)
+}
+
+# 4. Impute the minimum for every remaining NA (excluding Participant_ID)
+for (col in setdiff(names(nhanes_imputed), "Participant_ID")) {
+  x <- nhanes_imputed[[col]]
+  if (!any(is.na(x))) next
+
+  if (is.numeric(x)) {
+    x[is.na(x)] <- min(x, na.rm = TRUE)
+  } else if (is.factor(x)) {
+    # First level is the minimum/lowest category
+    x[is.na(x)] <- levels(x)[1]
+  } else {
+    x[is.na(x)] <- min(x, na.rm = TRUE)
+  }
+  nhanes_imputed[[col]] <- x
+}
+
+# Verify zero remaining NAs
+colSums(is.na(nhanes_imputed))
+```
