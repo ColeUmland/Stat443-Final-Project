@@ -242,7 +242,7 @@ train <- nhanes_data[train_index, ]
 test <- nhanes_data[-train_index, ]
 ```
 
-# Missing Value Practices 
+# Missing Value Practices
 
 Within our pipeline we will handle our missing data. As stated above,
 certain individuals weren't asked as the question others were due to
@@ -252,8 +252,8 @@ age. So, we will bin our observations as seen below.
 |-------|-------|-------|-------|-------|-------|-------|-------|
 | 0-17  | 17-19 | 20-30 | 30-40 | 40-50 | 50-60 | 60-70 | 70-80 |
 
--   We used these bins as predictors for our following missing variable
-    imputation
+- We used these bins as predictors for our following missing variable
+  imputation
 
 #### Bin 1
 
@@ -261,15 +261,15 @@ For bin one we had an interesting phenomenon where education was less
 than 9th grade for every individual below 18. To combat this we
 performed the following imputation
 
--   When it comes to education, we imputed the expected grade that each
-    age should have completed according to our predetermined bins from
-    the original demo module
+- When it comes to education, we imputed the expected grade that each
+  age should have completed according to our predetermined bins from the
+  original demo module
 
-    -   For Age = 0-15: Less than 9th grade
+  - For Age = 0-15: Less than 9th grade
 
-    -   Age = 16: 9th - 11th grade (HS with no diploma)
+  - Age = 16: 9th - 11th grade (HS with no diploma)
 
-    -   Age = 17: 9th - 11th grade (HS with no diploma)
+  - Age = 17: 9th - 11th grade (HS with no diploma)
 
 #### Age Imputation Analysis
 
@@ -277,7 +277,7 @@ For the remaining ages, we used the built in R package to impute the
 missing variables. The package treats the following data types as shown:
 
 | Age | Variable Type | Imputation Technique |
-|----------|----------------------------------------------------|----------|
+|-------------|---------------------------------------------|-------------|
 | 0-1 | Height, Weight, BMI, Waist Circumfirence | Minimum observed value, if available |
 | 0-1 | Other Variables | Existing MCE and rule-based imputation |
 | 2-80 | Binary Categorical Variables | Logistic Regression |
@@ -308,16 +308,16 @@ This Mice Strategy was performed on a 10-fold sequence.
 5.  This process is repeated for every values that was imputed, in
     order, ten times.
 
-    -   This way, the imputed missing values hone-in on through over-
-        and under-correction.
+    - This way, the imputed missing values hone-in on through over- and
+      under-correction.
 
 ### Pipeline Logistics
 
--   We fit our pipeline on our training and test set separately.
-    This was done to avoid leaking information about our test set into
-    our training set through imputation. Imputing using the mean or mode
-    of the set and then splitting would subtly tell our training set
-    about our test set and inflate our predictive analysis.
+- We fit our pipeline on our training and test set separately. This was
+  done to avoid leaking information about our test set into our training
+  set through imputation. Imputing using the mean or mode of the set and
+  then splitting would subtly tell our training set about our test set
+  and inflate our predictive analysis.
 
 ```{r}
 ############## 2. Prepare Data ##############
@@ -619,8 +619,3 @@ data.frame(
   Test_After = colSums(is.na(test_imputed))
 )
 ```
-
-
-
-
-
