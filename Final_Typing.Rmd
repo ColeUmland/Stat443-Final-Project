@@ -104,7 +104,7 @@ metrics about health.
 #### Warning about joining on `SEQN`
 
 -   We decided to join our modules on if we had an individuals health
-    status or not. So we kept every individual acorss all of our modules
+    status or not. So we kept every individual across all of our modules
     if we had their response variable. In doing so, we encountered, for
     example, having an individuals alcoholic information, but not there
     information on medical health conditions. This left our data set
@@ -118,16 +118,100 @@ metrics about health.
 -   To address these missing values we will impute or ignore them on a
     case to case basis in our "Missing Value Practices" section
 
-#### 
-
 # NEXT STEPS
 
-1) Type missing values explanation
+1)  Type missing values explanation
 
-2) Train and test splits
+2)  Train and test splits
 
-3) pipeline (imputation)
+3)  pipeline (imputation)
 
-4) fitting a model
+4)  fitting a model
 
-5) model comparison
+5)  model comparison
+
+# Pipeline
+
+The next step of our analysis is to split our data into our training and
+testing split. We will split our data 75% into a train subset of our
+data and 25% of our data into a holdout- test set. This is used so we
+can train our model on a section of data and model its performance on
+data the model never saw. By doing this we will see more realistic
+accuracy and performance metrics.
+
+# Missing Value Practices 
+
+Within our pipeline we will handle our missing data. As stated above,
+certain individuals weren't asked as the question others were due to
+age. So, we will bin our observations as seen below.
+
+| Bin 1 | Bin 2 | Bin 3 | Bin 4 | Bin 5 | Bin 6 | Bin 7 | Bin 8 |
+|-------|-------|-------|-------|-------|-------|-------|-------|
+| 0-17  | 17-19 | 20-30 | 30-40 | 40-50 | 50-60 | 60-70 | 70-80 |
+
+-   We used these bins as predictors for our following missing variable
+    imputation
+
+#### Bin 1
+
+For bin one we had an interesting phenomenon where education was less
+than 9th grade for every individual below 18. To combat this we
+performed the following imputation
+
+-   When it comes to education, we imputed the expected grade that each
+    age should have completed according to our predetermined bins from
+    the original demo module
+
+    -   For Age = 0-15: Less than 9th grade
+
+    -   Age = 16: 9th - 11th grade (HS with no diploma)
+
+    -   Age = 17: 9th - 11th grade (HS with no diploma)
+
+#### Age Imputation Analysis
+
+For the remaining ages, we used the built in R package to impute the
+missing variables. The package treats the following data types as shown:
+
+| Age | Variable Type | Imputation Technique |
+|----------|----------------------------------------------------|----------|
+| 0-1 | Height, Weight, BMI, Waist Circumfirence | Minimum observed value, if available |
+| 0-1 | Other Variables | Existing MCE and rule-based imputation |
+| 2-80 | Binary Categorical Variables | Logistic Regression |
+| 2-80 | Unordered Categorical Variables | Multinomial Categorical Variables |
+| 2-80 | Ordered Categorical Variables | Ordinal Logistic Regression |
+| 2-80 | Numerical Variables | Predictive Mean Matching |
+| 2-80 | Remaining NAs | Existing Rule-Based and Minimum-Value Imputation |
+
+#### Iterative Missing Value Imputation Explanation
+
+This Mice Strategy was performed on a 10-fold sequence.
+
+1.  To impute the first missing value within a row, the model looked at
+    the known values and made its best prediction according to the age
+    ranges and variable types above.
+
+2.  After imputing the first missing value, Mice used the n+1 known
+    values, now using the fist imputed missing value to help predict.
+
+3.  This process is repeated until every missing value within a row is
+    filled in.
+
+4.  After every missing value has been imputed, our code then goes back
+    and looks at the first imputed missing value and gauges if given all
+    the other predictors, if that first imputation is plausible. It then
+    re-imputes.
+
+5.  This process is repeated for every values that was imputed, in
+    order, ten times.
+
+    -   This way, the imputed missing values hone-in on through over-
+        and under-correction.
+
+### Pipeline Logistics
+
+-   We will fit our pipeline on our training and test set separately.
+    This was done to avoid leaking information about our test set into
+    our training set through imputation. Imputing using the mean or mode
+    of the set and then splitting would subtly tell our training set
+    about our test set and inflate our predictive analysis.
