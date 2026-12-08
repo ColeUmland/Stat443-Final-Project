@@ -44,7 +44,7 @@ mcq <- mcq_raw %>%
 alq <- alq_raw %>%
   select(SEQN, ALQ111, ALQ121, ALQ130)
 
-#The data set we will use
+#The dataset we will use
 #This joins together the above by SEQN, which is an identifier that is constant between groups.
 nhanes_data <- demo %>%
   full_join(huq, by = "SEQN") %>%
@@ -56,18 +56,7 @@ nhanes_data <- demo %>%
 
 # Introduction
 
-The `nhanesA` library contains modules with information on general
-health of a sample of individuals. NhanesA also runs on a two year
-cycle, so we were careful to join only on data from 2017 - 2018.Each
-data set contains unique information and we choose four to predict the
-general health of each individual. We choose to join the modules `demo`,
-`bmx`, `mcq`, and `alq`. In order, these contain information about
-demographics, body mass measurements, chronic medical conditions, and
-alcoholic tendencies. After joining these three data sets, we have 20
-predictor variables and 9254 individuals (rows) to use for predictive
-purposes. Our response variable is `HUQ010`, or health status and it is
-categorized via Likert scale. (i.e. Poor, Fair, Good, Very Good,
-Excellent).
+The `nhanesA` library contains modules with information on general health of a sample of individuals. NhanesA also runs on a two year cycle, so we were careful to join only on data from 2017 - 2018.Each dataset contains unique information and we choose four to predict the general health of each individual. We choose to join the modules `demo`, `bmx`, `mcq`, and `alq`. In order, these contain information about demographics, body mass measurements, chronic medical conditions, and alcoholic tendencies. After joining these five datasets, we have 20 predictor variables and 9254 individuals (rows) to use for predictive purposes. Our response variable is `HUQ010`, or health status and it is categorized via Likert scale. (i.e. Poor, Fair, Good, Very Good, Excellent).
 
 #### Which Nhanes modules did we choose and why?
 
@@ -123,21 +112,21 @@ metrics about health.
 
 - We decided to join our modules on if we had an individuals health
   status or not. So we kept every individual across all of our modules
-  if we had their response variable. In doing so, we encountered, for
-  example, having an individuals alcoholic information, but not there
-  information on medical health conditions. This left our data set with
+  if we had their response variable. In doing so, we encountered issues,
+  such as having an individuals alcoholic information, but not their
+  information on medical health conditions. This left our dataset with
   missing values across multiple columns for certain individuals. This
   comes from the fact that certain modules are only available to
   eligible individuals. We only have information in the `alq` module for
   individuals at or above the age of 18. This comes from standard
-  healthcare practice as asking individuals under 18 about their
+  healthcare practice because asking individuals under 18 about their
   alcoholic consumption may be disrespectful or redundant.
 
-- To address these missing values we will impute or ignore them on a
-  case to case basis in our "Missing Value Practices" section
+- To address these missing values, we will impute or ignore them on a
+  case to case basis in our "Missing Value Practices" section.
 
 ```{r}
-#Making the data set understandable (removing code names)
+#Making the dataset understandable (removing code names)
 nhanes_data <- nhanes_data %>%
   rename(
     #Participant ID
@@ -225,12 +214,7 @@ table(nhanes_data$Age_Bin, useNA = "ifany")
 
 # Pipeline
 
-The next step of our analysis is to split our data into our training and
-testing split. We will split our data 75% into a train subset of our
-data and 25% of our data into a holdout- test set. This is used so we
-can train our model on a section of data and model its performance on
-data the model never saw. By doing this we will see more realistic
-accuracy and performance metrics.
+The next step of our analysis is to split our data into our training and testing split. We will split our data 75% into a train subset of our data and 25% of our data into a heldout-test set. This is used so we can train our model on a section of data and model its performance on data the model never saw. By doing this we will see more realistic accuracy and performance metrics about whether or not the model efficiently predicts General_Health.
 
 ```{r}
 #Splitting Code into Train and Test
@@ -244,22 +228,18 @@ test <- nhanes_data[-train_index, ]
 
 # Missing Value Practices
 
-Within our pipeline we will handle our missing data. As stated above,
-certain individuals weren't asked as the question others were due to
-age. So, we will bin our observations as seen below.
+Within our pipeline we will handle our missing data. As stated above, certain individuals weren't asked as the question others were due to age. So, we will bin our observations as seen below.
 
 | Bin 1 | Bin 2 | Bin 3 | Bin 4 | Bin 5 | Bin 6 | Bin 7 | Bin 8 |
 |-------|-------|-------|-------|-------|-------|-------|-------|
-| 0-17  | 17-19 | 20-30 | 30-40 | 40-50 | 50-60 | 60-70 | 70-80 |
+| 0-17  | 17-19 | 20-30 | 31-40 | 41-50 | 51-60 | 61-70 | 71-80 |
 
-- We used these bins as predictors for our following missing variable
-  imputation
+- We performed MICE separately within each age bin to account for
+  differences in health characteristics across age groups.
 
-#### Bin 1
+#### Rule-Based Imputation
 
-For bin one we had an interesting phenomenon where education was less
-than 9th grade for every individual below 18. To combat this we
-performed the following imputation
+For bin one and two we had an interesting phenomenon where education was less than 9th grade for every individual below 18. To combat this we performed the following imputation before MICE:
 
 - When it comes to education, we imputed the expected grade that each
   age should have completed according to our predetermined bins from the
@@ -271,155 +251,245 @@ performed the following imputation
 
   - Age = 17: 9th - 11th grade (HS with no diploma)
 
+Additionally, we made the following imputations prior to MICE:
+
+- Alcohol, Marital, and Body measurements were imputed before mice for
+  certain individuals
+
+  - For Age = 0-18: Ever Drank Alcohol = No
+
+  - Age = 0-18: Drinking Frequency = Never in the last year
+
+  - Age = 0-18: Average Drinks = 0
+
+  - Age = 0-20: Marital Status = Never married
+
+These imputations are based on age-related assumptions that may not be accurate for every individual. However, rule-based imputation are likely more appropriate than MICE when no observed data are available for certain age groups. Without observed values, MICE cannot reliably estimate missing values within these age groups. Using observations from other age groups could introduce bias because behaviors and health characteristics may differ substantially across ages. For example, alcohol consumption data are unavailable for individuals under 18. Using adult drinking behaviors to impute these missing values could overestimate alcohol consumption among younger individuals because the legal drinking age is 21.
+
 #### Age Imputation Analysis
 
 For the remaining ages, we used the built in R package to impute the
 missing variables. The package treats the following data types as shown:
 
 | Age | Variable Type | Imputation Technique |
-|-------------|---------------------------------------------|-------------|
-| 0-1 | Height, Weight, BMI, Waist Circumfirence | Minimum observed value, if available |
-| 0-1 | Other Variables | Existing MCE and rule-based imputation |
-| 2-80 | Binary Categorical Variables | Logistic Regression |
-| 2-80 | Unordered Categorical Variables | Multinomial Categorical Variables |
-| 2-80 | Ordered Categorical Variables | Ordinal Logistic Regression |
-| 2-80 | Numerical Variables | Predictive Mean Matching |
-| 2-80 | Remaining NAs | Existing Rule-Based and Minimum-Value Imputation |
+|------------------|------------------------------------|------------------|
+| 0-1 | Height, Weight, BMI, Waist Circumference | Minimum observed value, if available |
+| Ages Listed in Rule-Based Imputation Section | Variables Listed in Rule-Based Imputation Section | Age-based rule imputation |
+| All Ages | Binary Categorical Variables | Classification trees |
+| All Ages | Unordered Categorical Variables | Classification trees |
+| All Ages | Ordered Categorical Variables | Classification trees |
+| All Ages | Numerical Variables | Predictive mean matching |
+| All Ages | Remaining Numerical NAs | Training median |
+| All Ages | Remaining Categorical NAs | Training mode |
+
+Classification trees were used to impute missing categorical variables because they can account for nonlinear relationships and interactions between predictors without experiencing coefficient convergence problems, which logistic regression struggled with. This was particularly useful for medical conditions that were uncommon within certain age bins.
+
+After performing MICE, any remaining missing numerical values were imputed using the median of the training dataset, while remaining missing categorical values were imputed using the most frequently observed category in the training dataset. These methods were chosen to avoid systematically imputing the smallest numerical value or always selecting the first categorical level.
+
+#### Insufficient Observations
+
+To reduce issues during MICE imputation, we excluded variables with insufficient observed values within each age bin. This includes variables with no observed values, only one observed value, or fewer than five observations in any categorical level. These variables were not imputed using Mice, and they were not used as predictors to impute other variables. The remaining missing values were imputed using the median or mode of the training dataset. We chose a minimum of five observations to reduce issues with sparse categorical data. 
 
 #### Iterative Missing Value Imputation Explanation
 
-This Mice Strategy was performed on a 10-fold sequence.
-
-1.  To impute the first missing value within a row, the model looked at
-    the known values and made its best prediction according to the age
-    ranges and variable types above.
-
-2.  After imputing the first missing value, Mice used the n+1 known
-    values, now using the fist imputed missing value to help predict.
-
-3.  This process is repeated until every missing value within a row is
-    filled in.
-
-4.  After every missing value has been imputed, our code then goes back
-    and looks at the first imputed missing value and gauges if given all
-    the other predictors, if that first imputation is plausible. It then
-    re-imputes.
-
-5.  This process is repeated for every values that was imputed, in
-    order, ten times.
-
-    - This way, the imputed missing values hone-in on through over- and
-      under-correction.
+MICE was performed separately within each age bin using one imputation chain and ten iterations. During each iteration, MICE imputes missing values for a variable using the observed and previously imputed values of other eligible predictors. The next iterations update previously imputed values using the most recently available information. After ten iterations, the completed datasets from each age bin were combined into a single dataset for the predictive analysis.
 
 ### Pipeline Logistics
 
-- We fit our pipeline on our training and test set separately. This was
-  done to avoid leaking information about our test set into our training
-  set through imputation. Imputing using the mean or mode of the set and
-  then splitting would subtly tell our training set about our test set
-  and inflate our predictive analysis.
+- We fit our pipeline on our training and test set separately. This was done to avoid leaking information about our test set into our training set through imputation. Imputing using the mean or mode of the set and then splitting would subtly tell our training set about our test set and inflate our predictive analysis. To further prevent data leakage, General_Health was excluded from all imputation models because an individual's general health status would not be known at the time of prediction. Additionally, fallback median and mode values were calculated exclusively from the training dataset and applied to both the training and testing datasets.
 
-```{r}
+```{r, warning=FALSE, message=FALSE}
+############## 1. Remove Missing Response Values ##############
+train <- train %>%
+  filter(!is.na(General_Health))
+test <- test %>%
+  filter(!is.na(General_Health))
+
 ############## 2. Prepare Data ##############
+disease_cols <- c("Arthritis", "Congestive_Heart_Failure", "Coronary_Heart_Disease", "Angina", "Heart_Attack", "Stroke")
+
+body_vars <- c("BMI", "Waist_Circumference", "Height", "Weight")
+
+#Input: A categorical variable and a pattern.
+#Output: The first category that matches the specified pattern.
+#What it does: Identifies the appropriate category label for rule-based imputation.
+match_level <- function(x, pattern) {
+  lvls <- if (is.factor(x)) {
+    levels(x)
+  } else {
+    unique(na.omit(as.character(x)))
+  }
+
+  hit <- grep(pattern, lvls, ignore.case = TRUE, value = TRUE)
+
+  if (length(hit) == 0) {stop(paste("No level matching:", pattern))}
+
+  hit[1]
+}
+
 #Input: A dataset containing the original NHANES variables.
-#Output: A dataset with converted factor variables and imputations.
-#What it does: Imputes missing information, converts categorical variables to factors, and groups individuals into age bins.
+#Output: A prepared dataset containing rule-based imputations.
+#What it does: Performs age-based imputations for missing values, converts categorical variables to factors, orders the response variable, and groups individuals into eight age bins.
 prepare_imputation <- function(dat) {
-
-  # Body measurements to impute for babies before MICE
-  body_vars <- c(
-    "BMI", "Waist_Circumference", "Height", "Weight"
-  )
-
   # Impute minimum observed body measurements for babies
   for (col in body_vars) {
 
-    # Identify observed measurements among babies
-    baby_values <- dat[[col]][
-      which(dat$Age < 2 & !is.na(dat[[col]]))
-    ]
+    baby_values <- dat[[col]][which(dat$Age < 2 & !is.na(dat[[col]]))]
+    missing_babies <- which(dat$Age < 2 & is.na(dat[[col]]))
 
-    # Identify babies with missing measurements
-    missing_babies <- which(
-      dat$Age < 2 & is.na(dat[[col]])
-    )
-
-    # Impute the minimum observed value among babies
     if (length(baby_values) > 0) {
       dat[[col]][missing_babies] <- min(baby_values)
     }
   }
 
+  # Apply age-based imputations before MICE
+  dat <- dat %>%
+    mutate(
+      # Alcohol use for individuals under 18
+      Ever_Drank_Alcohol = if_else(
+        Age < 18 & is.na(Ever_Drank_Alcohol),
+        match_level(Ever_Drank_Alcohol, "^no$"),
+        as.character(Ever_Drank_Alcohol)
+      ),
+
+      Drinking_Frequency = if_else(
+        Age < 18 & is.na(Drinking_Frequency),
+        match_level(Drinking_Frequency, "never|^no$|^0$"),
+        as.character(Drinking_Frequency)
+      ),
+
+      Average_Drinks = if_else(
+        Age < 18 & is.na(Average_Drinks),
+        0,
+        as.numeric(Average_Drinks)
+      ),
+
+      # Education based on age
+      Education = case_when(
+        Age <= 15 & is.na(Education) ~
+          match_level(Education, "less than 9th"),
+
+        Age >= 16 & Age <= 17 & is.na(Education) ~
+          match_level(Education, "^9-11th grade"),
+
+        Age >= 18 & Age <= 19 & is.na(Education) ~
+          match_level(Education, "high school graduate|ged"),
+
+        TRUE ~ as.character(Education)
+      ),
+
+      # Marital status for individuals under 20
+      Marital_Status = if_else(
+        Age < 20 & is.na(Marital_Status),
+        match_level(Marital_Status, "never married"),
+        as.character(Marital_Status)
+      )
+    )
+
   # Convert categorical variables to factors
-  dat %>%
+  dat <- dat %>%
     mutate(
       Gender = factor(Gender),
       Race = factor(Race),
       Education = factor(Education),
       Marital_Status = factor(Marital_Status),
+
       General_Health = factor(
         General_Health,
-        levels = c("Poor", "Fair", "Good", "Very Good", "Excellent"),
+        levels = c(
+          "Poor", "Fair", "Good",
+          "Very Good", "Excellent"
+        ),
         ordered = TRUE
       ),
+
       across(
-        c(Arthritis, Congestive_Heart_Failure, Coronary_Heart_Disease,
-          Angina, Heart_Attack, Stroke, Ever_Drank_Alcohol,
-          Drinking_Frequency),
+        all_of(c(
+          disease_cols,
+          "Ever_Drank_Alcohol",
+          "Drinking_Frequency"
+        )),
         factor
       ),
+
       age_bin = cut(
         Age,
         breaks = c(-Inf, 17, 19, 30, 40, 50, 60, 70, Inf),
-        labels = c("0-17", "18-19", "20-30", "31-40",
-                   "41-50", "51-60", "61-70", "71-80"),
+        labels = c("0-17", "18-19", "20-30", "31-40", "41-50", "51-60", "61-70", "71-80"),
         right = TRUE
       )
     )
+
+  return(dat)
 }
+
 
 ############## 3. MICE Imputation ##############
 #Input: A prepared dataset, number of imputation chains, number of iterations, and random seed.
-#Output: A combined MICE object containing five imputed datasets.
-#What it does: Performs MICE imputation separately within each age bin using five chains and ten iterations, then combines the age bins.
-impute_by_bin <- function(dat, m = 5, maxit = 10, seed = 443) {
+#Output: A combined imputed dataset.
+#What it does: Performs MICE separately within each age bin using classification trees for categorical variables and predictive mean matching for numerical variables. Selects the first completed dataset from each age bin, restores factor levels, and combines the age bins.
+impute_by_bin <- function(dat, m = 1, maxit = 10, seed = 443) {
 
   bins <- levels(dat$age_bin)
-  mids_list <- list()
-
+  imputed_list <- list()
+  
   for (i in seq_along(bins)) {
-
     b <- bins[i]
-
     sub_df <- dat %>%
       filter(age_bin == b) %>%
-      select(-age_bin)
+      select(-age_bin) %>%
+      droplevels()
 
     if (nrow(sub_df) == 0) next
 
-    init <- mice(sub_df, maxit = 0, printFlag = FALSE)
-    meth <- init$method
-    pred <- init$predictorMatrix
+    # Initialize imputation methods and predictor matrix
+    meth <- make.method(sub_df)
+    pred <- make.predictorMatrix(sub_df)
 
-    # Do not use Participant_ID or Age as predictors
-    id_or_age <- intersect(c("Participant_ID", "Age"), names(sub_df))
+    # Do not impute or use these variables as predictors
+    excluded_cols <- intersect(c("Participant_ID", "General_Health", "Age_Bin"), names(sub_df))
 
-    meth[id_or_age] <- ""
-    pred[, id_or_age] <- 0
-    pred[id_or_age, ] <- 0
+    meth[excluded_cols] <- ""
+    pred[, excluded_cols] <- 0
+    pred[excluded_cols, ] <- 0
 
-    # Skip columns with insufficient observed values
+    # Do not impute age, but allow it as a predictor
+    meth["Age"] <- ""
+    pred["Age", ] <- 0
+
+    # Identify problematic variables
     for (col in names(sub_df)) {
 
       vals <- na.omit(sub_df[[col]])
 
+      # Skip constant or entirely missing variables
       if (length(unique(vals)) <= 1) {
+
         meth[col] <- ""
         pred[, col] <- 0
         pred[col, ] <- 0
+
+      } else if (is.factor(vals)) {
+
+        counts <- table(droplevels(vals))
+
+        # Exclude variables with very rare categories
+        if (min(counts) < 5) {
+
+          meth[col] <- ""
+          pred[, col] <- 0
+          pred[col, ] <- 0
+
+        # Use classification trees for categorical variables
+        } else if (any(is.na(sub_df[[col]])) &&
+                   !col %in% excluded_cols) {
+
+          meth[col] <- "cart"
+        }
       }
     }
 
+    # Perform MICE within each age bin
     imp_b <- mice(
       sub_df,
       m = m,
@@ -430,192 +500,105 @@ impute_by_bin <- function(dat, m = 5, maxit = 10, seed = 443) {
       printFlag = FALSE
     )
 
-    mids_list[[b]] <- imp_b
-  }
+    # Extract first completed dataset
+    completed_b <- complete(imp_b, 1)
+    # Restore factor levels before combining age bins
+    for (col in names(completed_b)) {
 
-  # Combine all age bins
-  Reduce(rbind, mids_list)
-}
+      if (is.factor(dat[[col]])) {
 
-############## 4. Remaining Imputations ##############
-#Input: A categorical variable and a pattern to search for.
-#Output: The first category that matches the specified pattern.
-#What it does: Identifies the appropriate category label for rule-based imputation without being case-sensitive.
-match_level <- function(x, pattern) {
-
-  lvls <- if (is.factor(x)) {
-    levels(x)
-  } else {
-    unique(na.omit(as.character(x)))
-  }
-
-  hit <- grep(pattern, lvls, ignore.case = TRUE, value = TRUE)
-
-  if (length(hit) == 0) stop(paste("No level matching:", pattern))
-
-  hit[1]
-}
-
-disease_cols <- c(
-  "Arthritis", "Congestive_Heart_Failure", "Coronary_Heart_Disease",
-  "Angina", "Heart_Attack", "Stroke"
-)
-
-#Input: Imputed dataset and its original dataset.
-#Output: A dataset with additional imputations and restored variable types.
-#What it does: Applies age-based imputation, restores variable types and factor levels, and imputes remaining missing values using the minimum observed value or first factor level.
-finish_imputation <- function(dat, original_data) {
-
-  dat <- dat %>%
-    mutate(
-      # Age <= 20: No to drinking and diseases
-      Ever_Drank_Alcohol = if_else(
-        Age <= 20 & is.na(Ever_Drank_Alcohol),
-        match_level(Ever_Drank_Alcohol, "^no$"),
-        as.character(Ever_Drank_Alcohol)
-      ),
-
-      Drinking_Frequency = if_else(
-        Age <= 20 & is.na(Drinking_Frequency),
-        if (is.numeric(original_data$Drinking_Frequency)) {
-          "0"
-        } else {
-          match_level(Drinking_Frequency, "never|no|0")
-        },
-        as.character(Drinking_Frequency)
-      ),
-
-      Average_Drinks = if_else(
-        Age <= 20 & is.na(Average_Drinks),
-        "0",
-        as.character(Average_Drinks)
-      ),
-
-      across(
-        all_of(disease_cols),
-        ~ if_else(
-          Age <= 20 & is.na(.x),
-          match_level(.x, "^no$"),
-          as.character(.x)
-        )
-      ),
-
-      # Age 16-17: Some high school experience
-      # Age 18-20: High school diploma / GED
-      Education = case_when(
-        Age >= 16 & Age <= 17 & is.na(Education) ~
-          match_level(Education, "^9-11th grade"),
-
-        Age >= 18 & Age <= 20 & is.na(Education) ~
-          match_level(Education, "high school graduate|ged"),
-
-        TRUE ~ as.character(Education)
-      ),
-
-      # Age < 20: Never married
-      Marital_Status = if_else(
-        Age < 20 & is.na(Marital_Status),
-        match_level(Marital_Status, "never married|not married|single"),
-        as.character(Marital_Status)
-      )
-    )
-
-  # Restore original variable types
-  dat <- dat %>%
-    mutate(
-      General_Health = factor(
-        General_Health,
-        levels = c("Poor", "Fair", "Good", "Very Good", "Excellent"),
-        ordered = TRUE
-      ),
-
-      Average_Drinks = as.numeric(Average_Drinks),
-
-      Drinking_Frequency = if (is.numeric(original_data$Drinking_Frequency)) {
-        as.numeric(as.character(Drinking_Frequency))
-      } else {
-        factor(
-          Drinking_Frequency,
-          levels = levels(factor(original_data$Drinking_Frequency))
+        completed_b[[col]] <- factor(
+          completed_b[[col]],
+          levels = levels(dat[[col]]),
+          ordered = is.ordered(dat[[col]])
         )
       }
-    )
-
-  # Restore original factor levels
-  char_to_factor_cols <- c(
-    "Gender", "Race", "Education", "Marital_Status",
-    "Ever_Drank_Alcohol", disease_cols
-  )
-
-  for (col in char_to_factor_cols) {
-
-    orig_lvls <- levels(factor(original_data[[col]]))
-
-    dat[[col]] <- factor(dat[[col]], levels = orig_lvls)
-  }
-
-  # Impute minimum values for remaining NAs
-  for (col in setdiff(names(dat), "Participant_ID")) {
-
-    x <- dat[[col]]
-
-    if (!any(is.na(x))) next
-    if (all(is.na(x))) next
-
-    if (is.numeric(x)) {
-      x[is.na(x)] <- min(x, na.rm = TRUE)
-
-    } else if (is.factor(x)) {
-      x[is.na(x)] <- levels(x)[1]
-
-    } else {
-      x[is.na(x)] <- min(x, na.rm = TRUE)
     }
 
-    dat[[col]] <- x
+    imputed_list[[b]] <- completed_b
   }
 
+  return(bind_rows(imputed_list))
+}
+
+
+############## 4. Remaining Imputations ##############
+#Input: A vector containing observed and potentially missing values.
+#Output: The most frequently observed value, or NA if no observed values exist.
+#What it does: Removes missing values and identifies the most frequently occurring value for fallback imputation.
+get_mode <- function(x) {
+  x <- x[!is.na(x)]
+  if (length(x) == 0) return(NA)
+  names(sort(table(x), decreasing = TRUE))[1]
+}
+
+#Input: An imputed dataset and the prepared training dataset.
+#Output: A dataset with additional imputations for remaining missing predictor values.
+#What it does: Imputes remaining missing values.
+finish_imputation <- function(dat, reference_data) {
+
+  # Exclude ID and response from fallback imputation
+  cols <- setdiff(names(dat), c("Participant_ID", "General_Health"))
+
+  for (col in cols) {
+    x <- dat[[col]]
+    if (!any(is.na(x))) next
+    #Use training data for fallback values
+    ref <- reference_data[[col]]
+    if (all(is.na(ref))) next
+    if (is.numeric(x)) {
+      #Impute median instead of minimum
+      x[is.na(x)] <- median(ref, na.rm = TRUE)
+    } else if (is.factor(x)) {
+      #Impute most common category instead of first level
+      replacement <- get_mode(ref)
+      if (!is.na(replacement)) {
+        x <- as.character(x)
+        x[is.na(x)] <- replacement
+        x <- factor(x, levels = levels(ref), ordered = is.ordered(ref))
+      }
+    } else {
+      x[is.na(x)] <- get_mode(ref)
+    }
+    dat[[col]] <- x
+  }
   return(dat)
 }
 
+
 ############## 5. Run Imputation Pipeline ##############
-
-# Training data pipeline
+# Prepare training and testing datasets
 train_prep <- prepare_imputation(train)
-
-train_mice <- impute_by_bin(
-  train_prep,
-  m = 5,
-  maxit = 10,
-  seed = 443
-)
-
-train_imputed <- complete(train_mice, 1) %>%
-  finish_imputation(original_data = train) %>%
-  arrange(Participant_ID)
-
-# Testing data pipeline
 test_prep <- prepare_imputation(test)
 
-test_mice <- impute_by_bin(
-  test_prep,
-  m = 5,
-  maxit = 10,
-  seed = 444
-)
+# Training data imputation
+train_imputed <- impute_by_bin(train_prep, m = 1, maxit = 10, seed = 443) %>%
+  finish_imputation(reference_data = train_prep) %>%
+  arrange(Participant_ID)
 
-test_imputed <- complete(test_mice, 1) %>%
-  finish_imputation(original_data = test) %>%
+# Testing data imputation
+test_imputed <- impute_by_bin(test_prep, m = 1, maxit = 10, seed = 543) %>%
+  finish_imputation(reference_data = train_prep) %>%
   arrange(Participant_ID)
 
 ############## 6. Check Imputation Results ##############
+common_cols <- intersect(names(train), intersect(names(train_imputed), names(test_imputed)))
 
-# Compare missing values before and after imputation
 data.frame(
-  Variable = names(train),
-  Train_Before = colSums(is.na(train)),
-  Train_After = colSums(is.na(train_imputed)),
-  Test_Before = colSums(is.na(test)),
-  Test_After = colSums(is.na(test_imputed))
+  Variable = common_cols,
+  Train_Before = colSums(is.na(train[common_cols])),
+  Train_After = colSums(is.na(train_imputed[common_cols])),
+  Test_Before = colSums(is.na(test[common_cols])),
+  Test_After = colSums(is.na(test_imputed[common_cols]))
 )
 ```
+
+
+
+#### Model Caveats
+
+Our imputation methods have several limitations that may affect model performance. Rule-based imputations rely on age-based assumptions that may not accurately represent every individual. Additionally, imputing minimum body measurements may underestimate actual measurements, while median and mode imputation may reduce variability, weaken relationships between predictors, and overlook differences between age groups.
+
+The model is trained exclusively on individuals who provided a response for their general health. As a result, individuals who did not respond are excluded from the analysis, which may introduce nonresponse bias.
+
+
