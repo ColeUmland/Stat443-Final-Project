@@ -1,0 +1,982 @@
+---
+title: "Final"
+names: "Cole Umland, Caleb Dibble, Jadyn Irish"
+output: html_document
+date: "2026-12-18"
+editor_options: 
+  markdown: 
+    wrap: 72
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+#Loading in the data
+library(nhanesA)
+library(tidyverse)
+library(mice)
+
+demo_raw <- nhanes("DEMO_J")
+huq_raw  <- nhanes("HUQ_J")
+bmx_raw  <- nhanes("BMX_J")
+mcq_raw  <- nhanes("MCQ_J")
+alq_raw  <- nhanes("ALQ_J")
+
+#Demographic Information
+demo <- demo_raw %>%
+  select(SEQN, RIAGENDR, RIDAGEYR, RIDRETH3, DMDEDUC2, DMDMARTL, INDFMPIR)
+
+#Health Status (What we are trying to predict)
+huq <- huq_raw %>%
+  select(SEQN, HUQ010)
+
+#Body Measures
+bmx <- bmx_raw %>%
+  select(SEQN, BMXBMI, BMXWAIST, BMXHT, BMXWT)
+
+#Medical Conditions
+mcq <- mcq_raw %>%
+  select(SEQN, MCQ160A, MCQ160B, MCQ160C, MCQ160D, MCQ160E, MCQ160F)
+
+#Alcohol
+alq <- alq_raw %>%
+  select(SEQN, ALQ111, ALQ121, ALQ130)
+
+#The dataset we will use
+#This joins together the above by SEQN, which is an identifier that is constant between groups.
+nhanes_data <- demo %>%
+  full_join(huq, by = "SEQN") %>%
+  full_join(bmx, by = "SEQN") %>%
+  full_join(mcq, by = "SEQN") %>%
+  full_join(alq, by = "SEQN") %>%
+  arrange(SEQN)
+```
+
+# Introduction
+
+The `nhanesA` library contains modules with information on general
+health of a sample of individuals. NhanesA also runs on a two year
+cycle, so we were careful to join only on data from 2017 - 2018.Each
+dataset contains unique information and we choose four to predict the
+general health of each individual. We choose to join the modules `demo`,
+`bmx`, `mcq`, and `alq`. In order, these contain information about
+demographics, body mass measurements, chronic medical conditions, and
+alcoholic tendencies. After joining these five datasets, we have 20
+predictor variables and 9254 individuals (rows) to use for predictive
+purposes. Our response variable is `HUQ010`, or health status and it is
+categorized via Likert scale. (i.e. Poor, Fair, Good, Very Good,
+Excellent).
+
+It is important to note that NHANES is a complex survey design, not a
+simple random sample. This means the data come with sample weights and
+design variables meant to be used for design-based inference. However,
+for this project, we will treat the data as if it were a simple random
+sample. By treating the NHANES data as a simple random sample, we ignore
+the sample weights and design variables. As a result, our parameter
+estimates may be biased, and our standard errors and p-values may be
+inaccurate. Our findings still provide insight into the relationships
+between predictors and general health within our sample, but we need to
+be cautious when generalizing our conclusions.
+
+#### Which NHANES modules did we choose and why?
+
+`demo`
+
+-   This module contains information on common human demographics, such
+    as age, gender, race, education, marital status and income to
+    poverty ratio.
+
+-   We expect this information can give us broad stroke information
+    about health status trends across our sample. We hope we can use
+    graphs and charts to summarize our findings across these columns
+
+`bmx`
+
+-   This module contains information on body mass measurements, such as
+    BMI, Waist circumference, height, and weight.
+
+-   We expect this information to give us our most useful predictive
+    capacity as these are well known and measured health metrics and
+    standards.
+
+`mcq`
+
+-   This module contains information on medical health conditions.
+    Columns in this set include presence of arthritis, congestive heart
+    failure, coronary heart disease, and angina. Also included is if the
+    individuals has had a heart attack or stroke.
+
+-   We expect these metrics to negatively effect individual's health
+    status as theses are chronic health conditions and and/or
+    emergencies
+
+`alq`
+
+-   This module contains information on alcoholic tendencies including
+    if they have ever drank alcohol, how often they've consumed alcohol
+    in the last year (never, 1-2 times, once a month, 2-3 times a month,
+    once a week, twice a week, 3-4 times a week, nearly every day, and
+    every day), and their average drinks each time they drink.
+
+-   Our group contains three sober collegiate students and we are
+    interested if drinking can positively effect health status. The New
+    Year is approaching and what better time to try something new if it
+    can positively effect our lives.
+
+#### Motivation
+
+The goal of this project to uncover if we can predict the health status
+of individuals using our joined modules from 2017 - 2018 which contain
+metrics about health.
+
+#### Warning about joining on `SEQN`
+
+-   We decided to join our modules on if we had an individuals health
+    status or not. So we kept every individual across all of our modules
+    if we had their response variable. In doing so, we encountered
+    issues, such as having an individuals alcoholic information, but not
+    their information on medical health conditions. This left our
+    dataset with missing values across multiple columns for certain
+    individuals. This comes from the fact that certain modules are only
+    available to eligible individuals. We only have information in the
+    `alq` module for individuals at or above the age of 18. This comes
+    from standard healthcare practice because asking individuals under
+    18 about their alcoholic consumption may be disrespectful or
+    redundant.
+
+-   To address these missing values, we will impute or ignore them on a
+    case to case basis in our "Missing Value Practices" section.
+
+```{r}
+#Making the dataset understandable (removing code names)
+nhanes_data <- nhanes_data %>%
+  rename(
+    #Participant ID
+    Participant_ID = SEQN,
+
+    #Demographic Information
+    Gender = RIAGENDR,
+    Age = RIDAGEYR,
+    Race = RIDRETH3,
+    Education = DMDEDUC2,
+    Marital_Status = DMDMARTL,
+    Income_Poverty_Ratio = INDFMPIR,
+
+    #Health Status (Response Variable)
+    General_Health = HUQ010,
+
+    #Body Measures
+    BMI = BMXBMI,
+    Waist_Circumference = BMXWAIST,
+    Height = BMXHT,
+    Weight = BMXWT,
+
+    #Medical Conditions
+    Arthritis = MCQ160A,
+    Congestive_Heart_Failure = MCQ160B,
+    Coronary_Heart_Disease = MCQ160C,
+    Angina = MCQ160D,
+    Heart_Attack = MCQ160E,
+    Stroke = MCQ160F,
+
+    #Alcohol Use
+    Ever_Drank_Alcohol = ALQ111,
+    Drinking_Frequency = ALQ121,
+    Average_Drinks = ALQ130
+  )
+```
+
+```{r}
+# Change "Don't know" and "refused" responses in the columns to NA
+nhanes_data <- nhanes_data %>%
+  mutate(
+    General_Health = na_if(General_Health, "Don't know"),
+    General_Health = na_if(General_Health, "Refused"),
+    Drinking_Frequency = na_if(Drinking_Frequency, "Don't know"),
+    Drinking_Frequency = na_if(Drinking_Frequency, "Refused"),
+    Arthritis = na_if(Arthritis, "Don't know"),
+    Congestive_Heart_Failure = na_if(Congestive_Heart_Failure, "Don't know"),
+    Coronary_Heart_Disease = na_if(Coronary_Heart_Disease, "Don't know"),
+    Angina = na_if(Angina, "Don't know"),
+    Heart_Attack = na_if(Heart_Attack, "Don't know"),
+    Stroke = na_if(Stroke, "Don't know"),
+    Education = na_if(Education, "Don't know"),
+    Education = na_if(Education, "Refused"),
+    Drinking_Frequency = na_if(Drinking_Frequency, "Refused"),
+    Marital_Status = na_if(Marital_Status, "Refused")
+)
+
+#Average drinks each time an individual chooses to drink had some weird codes.
+#These codes included 777 and 999, which people likely aren't drinking that many drinks.
+#The number of drinks jumped from 15 to 777, so we made each number higher than 15 NA.
+nhanes_data <- nhanes_data %>%
+  mutate(Average_Drinks = ifelse(Average_Drinks > 15, NA, Average_Drinks))
+
+#Neaten the General_Health responses
+nhanes_data <- nhanes_data %>%
+  mutate(General_Health = recode(General_Health, "Poor?" = "Poor")) %>%
+  mutate(General_Health = recode(General_Health, "Fair, or" = "Fair")) %>%
+  mutate(General_Health = recode(General_Health, "Good," = "Good")) %>%
+  mutate(General_Health = recode(General_Health, "Very good," = "Very Good")) %>%
+  mutate(General_Health = recode(General_Health, "Excellent," = "Excellent"))
+
+#Bin by age
+nhanes_data <- nhanes_data %>%
+  mutate(Age_Bin = cut(
+    Age,
+    breaks = c(-1, 17, 19, 30, 40, 50, 60, 70, 80),
+    labels = c("0-17", "18-19", "20-30", "31-40",
+               "41-50", "51-60", "61-70", "71-80"),
+    ordered_result = TRUE
+  ))
+
+#Check the number of individuals in each age bin
+table(nhanes_data$Age_Bin, useNA = "ifany")
+```
+
+# Pipeline
+
+The next step of our analysis is to split our data into our training and
+testing split. We will split our data 75% into a train subset of our
+data and 25% of our data into a heldout-test set. This is used so we can
+train our model on a section of data and model its performance on data
+the model never saw. By doing this we will see more realistic accuracy
+and performance metrics about whether or not the model efficiently
+predicts General_Health.
+
+```{r}
+#Splitting Code into Train and Test
+set.seed(443)
+#Randomly select 75% of observations for training
+train_index <- sample(seq_len(nrow(nhanes_data)), size = floor(0.75 * nrow(nhanes_data)))
+#Create training and testing datasets
+train <- nhanes_data[train_index, ]
+test <- nhanes_data[-train_index, ]
+```
+
+# Missing Value Practices
+
+Within our pipeline we will handle our missing data. As stated above,
+certain individuals weren't asked as the question others were due to
+age. So, we will bin our observations as seen below.
+
+| Bin 1 | Bin 2 | Bin 3 | Bin 4 | Bin 5 | Bin 6 | Bin 7 | Bin 8 |
+|-------|-------|-------|-------|-------|-------|-------|-------|
+| 0-17  | 17-19 | 20-30 | 31-40 | 41-50 | 51-60 | 61-70 | 71-80 |
+
+-   We performed MICE separately within each age bin to account for
+    differences in health characteristics across age groups.
+
+#### Rule-Based Imputation
+
+For bin one and two we had an interesting phenomenon where education was
+less than 9th grade for every individual below 18. To combat this we
+performed the following imputation before MICE:
+
+-   When it comes to education, we imputed the expected grade that each
+    age should have completed according to our predetermined bins from
+    the original demo module
+
+    -   For Age = 0-15: Less than 9th grade
+
+    -   Age = 16: 9th - 11th grade (HS with no diploma)
+
+    -   Age = 17: 9th - 11th grade (HS with no diploma)
+
+Additionally, we made the following imputations prior to MICE:
+
+-   Alcohol, Marital, and Body measurements were imputed before mice for
+    certain individuals
+
+    -   For Age = 0-18: Ever Drank Alcohol = No
+
+    -   Age = 0-18: Drinking Frequency = Never in the last year
+
+    -   Age = 0-18: Average Drinks = 0
+
+    -   Age = 0-20: Marital Status = Never married
+
+These imputations are based on age-related assumptions that may not be
+accurate for every individual. However, rule-based imputation are likely
+more appropriate than MICE when no observed data are available for
+certain age groups. Without observed values, MICE cannot reliably
+estimate missing values within these age groups. Using observations from
+other age groups could introduce bias because behaviors and health
+characteristics may differ substantially across ages. For example,
+alcohol consumption data are unavailable for individuals under 18. Using
+adult drinking behaviors to impute these missing values could
+overestimate alcohol consumption among younger individuals because the
+legal drinking age is 21.
+
+#### Age Imputation Analysis
+
+For the remaining ages, we used the built in R package to impute the
+missing variables. The package treats the following data types as shown:
+
+| Age | Variable Type | Imputation Technique |
+|------------------|-----------------------------------|------------------|
+| 0-1 | Height, Weight, BMI, Waist Circumference | Minimum observed value, if available |
+| Ages Listed in Rule-Based Imputation Section | Variables Listed in Rule-Based Imputation Section | Age-based rule imputation |
+| All Ages | Binary Categorical Variables | Classification trees |
+| All Ages | Unordered Categorical Variables | Classification trees |
+| All Ages | Ordered Categorical Variables | Classification trees |
+| All Ages | Numerical Variables | Predictive mean matching |
+| All Ages | Remaining Numerical NAs | Training median |
+| All Ages | Remaining Categorical NAs | Training mode |
+
+Classification trees were used to impute missing categorical variables
+because they can account for nonlinear relationships and interactions
+between predictors without experiencing coefficient convergence
+problems, which logistic regression struggled with. This was
+particularly useful for medical conditions that were uncommon within
+certain age bins.
+
+After performing MICE, any remaining missing numerical values were
+imputed using the median of the training dataset, while remaining
+missing categorical values were imputed using the most frequently
+observed category in the training dataset. These methods were chosen to
+avoid systematically imputing the smallest numerical value or always
+selecting the first categorical level.
+
+#### Insufficient Observations
+
+To reduce issues during MICE imputation, we excluded variables with
+insufficient observed values within each age bin. This includes
+variables with no observed values, only one observed value, or fewer
+than five observations in any categorical level. These variables were
+not imputed using Mice, and they were not used as predictors to impute
+other variables. The remaining missing values were imputed using the
+median or mode of the training dataset. We chose a minimum of five
+observations to reduce issues with sparse categorical data.
+
+#### Iterative Missing Value Imputation Explanation
+
+MICE was performed separately within each age bin using one imputation
+chain and ten iterations. During each iteration, MICE imputes missing
+values for a variable using the observed and previously imputed values
+of other eligible predictors. The next iterations update previously
+imputed values using the most recently available information. After ten
+iterations, the completed datasets from each age bin were combined into
+a single dataset for the predictive analysis.
+
+### Pipeline Logistics
+
+-   We fit our pipeline on our training and test set separately. This
+    was done to avoid leaking information about our test set into our
+    training set through imputation. Imputing using the mean or mode of
+    the set and then splitting would subtly tell our training set about
+    our test set and inflate our predictive analysis. To further prevent
+    data leakage, General_Health was excluded from all imputation models
+    because an individual's general health status would not be known at
+    the time of prediction. Additionally, fallback median and mode
+    values were calculated exclusively from the training dataset and
+    applied to both the training and testing datasets.
+
+```{r, warning=FALSE, message=FALSE}
+############## 1. Remove Missing Response Values ##############
+train <- train %>%
+  filter(!is.na(General_Health))
+test <- test %>%
+  filter(!is.na(General_Health))
+
+############## 2. Prepare Data ##############
+disease_cols <- c("Arthritis", "Congestive_Heart_Failure", "Coronary_Heart_Disease", "Angina", "Heart_Attack", "Stroke")
+
+body_vars <- c("BMI", "Waist_Circumference", "Height", "Weight")
+
+#Input: A categorical variable and a pattern.
+#Output: The first category that matches the specified pattern.
+#What it does: Identifies the appropriate category label for rule-based imputation.
+match_level <- function(x, pattern) {
+  lvls <- if (is.factor(x)) {
+    levels(x)
+  } else {
+    unique(na.omit(as.character(x)))
+  }
+
+  hit <- grep(pattern, lvls, ignore.case = TRUE, value = TRUE)
+
+  if (length(hit) == 0) {stop(paste("No level matching:", pattern))}
+
+  hit[1]
+}
+
+#Input: A dataset containing the original NHANES variables.
+#Output: A prepared dataset containing rule-based imputations.
+#What it does: Performs age-based imputations for missing values, converts categorical variables to factors, orders the response variable, and groups individuals into eight age bins.
+prepare_imputation <- function(dat) {
+  # Impute minimum observed body measurements for babies
+  for (col in body_vars) {
+
+    baby_values <- dat[[col]][which(dat$Age < 2 & !is.na(dat[[col]]))]
+    missing_babies <- which(dat$Age < 2 & is.na(dat[[col]]))
+
+    if (length(baby_values) > 0) {
+      dat[[col]][missing_babies] <- min(baby_values)
+    }
+  }
+
+  # Apply age-based imputations before MICE
+  dat <- dat %>%
+    mutate(
+      # Alcohol use for individuals under 18
+      Ever_Drank_Alcohol = if_else(
+        Age < 18 & is.na(Ever_Drank_Alcohol),
+        match_level(Ever_Drank_Alcohol, "^no$"),
+        as.character(Ever_Drank_Alcohol)
+      ),
+
+      Drinking_Frequency = if_else(
+        Age < 18 & is.na(Drinking_Frequency),
+        match_level(Drinking_Frequency, "never|^no$|^0$"),
+        as.character(Drinking_Frequency)
+      ),
+
+      Average_Drinks = if_else(
+        Age < 18 & is.na(Average_Drinks),
+        0,
+        as.numeric(Average_Drinks)
+      ),
+
+      # Education based on age
+      Education = case_when(
+        Age <= 15 & is.na(Education) ~
+          match_level(Education, "less than 9th"),
+
+        Age >= 16 & Age <= 17 & is.na(Education) ~
+          match_level(Education, "^9-11th grade"),
+
+        Age >= 18 & Age <= 19 & is.na(Education) ~
+          match_level(Education, "high school graduate|ged"),
+
+        TRUE ~ as.character(Education)
+      ),
+
+      # Marital status for individuals under 20
+      Marital_Status = if_else(
+        Age < 20 & is.na(Marital_Status),
+        match_level(Marital_Status, "never married"),
+        as.character(Marital_Status)
+      )
+    )
+
+  # Convert categorical variables to factors
+  dat <- dat %>%
+    mutate(
+      Gender = factor(Gender),
+      Race = factor(Race),
+      Education = factor(Education),
+      Marital_Status = factor(Marital_Status),
+
+      General_Health = factor(
+        General_Health,
+        levels = c(
+          "Poor", "Fair", "Good",
+          "Very Good", "Excellent"
+        ),
+        ordered = TRUE
+      ),
+
+      across(
+        all_of(c(
+          disease_cols,
+          "Ever_Drank_Alcohol",
+          "Drinking_Frequency"
+        )),
+        factor
+      ),
+
+      age_bin = cut(
+        Age,
+        breaks = c(-Inf, 17, 19, 30, 40, 50, 60, 70, Inf),
+        labels = c("0-17", "18-19", "20-30", "31-40", "41-50", "51-60", "61-70", "71-80"),
+        right = TRUE
+      )
+    )
+
+  return(dat)
+}
+
+
+############## 3. MICE Imputation ##############
+#Input: A prepared dataset, number of imputation chains, number of iterations, and random seed.
+#Output: A combined imputed dataset.
+#What it does: Performs MICE separately within each age bin using classification trees for categorical variables and predictive mean matching for numerical variables. Selects the first completed dataset from each age bin, restores factor levels, and combines the age bins.
+impute_by_bin <- function(dat, m = 1, maxit = 10, seed = 443) {
+
+  bins <- levels(dat$age_bin)
+  imputed_list <- list()
+  
+  for (i in seq_along(bins)) {
+    b <- bins[i]
+    sub_df <- dat %>%
+      filter(age_bin == b) %>%
+      select(-age_bin) %>%
+      droplevels()
+
+    if (nrow(sub_df) == 0) next
+
+    # Initialize imputation methods and predictor matrix
+    meth <- make.method(sub_df)
+    pred <- make.predictorMatrix(sub_df)
+
+    # Do not impute or use these variables as predictors
+    excluded_cols <- intersect(c("Participant_ID", "General_Health", "Age_Bin"), names(sub_df))
+
+    meth[excluded_cols] <- ""
+    pred[, excluded_cols] <- 0
+    pred[excluded_cols, ] <- 0
+
+    # Do not impute age, but allow it as a predictor
+    meth["Age"] <- ""
+    pred["Age", ] <- 0
+
+    # Identify problematic variables
+    for (col in names(sub_df)) {
+
+      vals <- na.omit(sub_df[[col]])
+
+      # Skip constant or entirely missing variables
+      if (length(unique(vals)) <= 1) {
+
+        meth[col] <- ""
+        pred[, col] <- 0
+        pred[col, ] <- 0
+
+      } else if (is.factor(vals)) {
+
+        counts <- table(droplevels(vals))
+
+        # Exclude variables with very rare categories
+        if (min(counts) < 5) {
+
+          meth[col] <- ""
+          pred[, col] <- 0
+          pred[col, ] <- 0
+
+        # Use classification trees for categorical variables
+        } else if (any(is.na(sub_df[[col]])) &&
+                   !col %in% excluded_cols) {
+
+          meth[col] <- "cart"
+        }
+      }
+    }
+
+    # Perform MICE within each age bin
+    imp_b <- mice(
+      sub_df,
+      m = m,
+      maxit = maxit,
+      method = meth,
+      predictorMatrix = pred,
+      seed = seed + i,
+      printFlag = FALSE
+    )
+
+    # Extract first completed dataset
+    completed_b <- complete(imp_b, 1)
+    # Restore factor levels before combining age bins
+    for (col in names(completed_b)) {
+
+      if (is.factor(dat[[col]])) {
+
+        completed_b[[col]] <- factor(
+          completed_b[[col]],
+          levels = levels(dat[[col]]),
+          ordered = is.ordered(dat[[col]])
+        )
+      }
+    }
+
+    imputed_list[[b]] <- completed_b
+  }
+
+  return(bind_rows(imputed_list))
+}
+
+
+############## 4. Remaining Imputations ##############
+#Input: A vector containing observed and potentially missing values.
+#Output: The most frequently observed value, or NA if no observed values exist.
+#What it does: Removes missing values and identifies the most frequently occurring value for fallback imputation.
+get_mode <- function(x) {
+  x <- x[!is.na(x)]
+  if (length(x) == 0) return(NA)
+  names(sort(table(x), decreasing = TRUE))[1]
+}
+
+#Input: An imputed dataset and the prepared training dataset.
+#Output: A dataset with additional imputations for remaining missing predictor values.
+#What it does: Imputes remaining missing values.
+finish_imputation <- function(dat, reference_data) {
+
+  # Exclude ID and response from fallback imputation
+  cols <- setdiff(names(dat), c("Participant_ID", "General_Health"))
+
+  for (col in cols) {
+    x <- dat[[col]]
+    if (!any(is.na(x))) next
+    #Use training data for fallback values
+    ref <- reference_data[[col]]
+    if (all(is.na(ref))) next
+    if (is.numeric(x)) {
+      #Impute median instead of minimum
+      x[is.na(x)] <- median(ref, na.rm = TRUE)
+    } else if (is.factor(x)) {
+      #Impute most common category instead of first level
+      replacement <- get_mode(ref)
+      if (!is.na(replacement)) {
+        x <- as.character(x)
+        x[is.na(x)] <- replacement
+        x <- factor(x, levels = levels(ref), ordered = is.ordered(ref))
+      }
+    } else {
+      x[is.na(x)] <- get_mode(ref)
+    }
+    dat[[col]] <- x
+  }
+  return(dat)
+}
+
+
+############## 5. Run Imputation Pipeline ##############
+# Prepare training and testing datasets
+train_prep <- prepare_imputation(train)
+test_prep <- prepare_imputation(test)
+
+# Training data imputation
+train_imputed <- impute_by_bin(train_prep, m = 1, maxit = 10, seed = 443) %>%
+  finish_imputation(reference_data = train_prep) %>%
+  arrange(Participant_ID)
+
+# Testing data imputation
+test_imputed <- impute_by_bin(test_prep, m = 1, maxit = 10, seed = 543) %>%
+  finish_imputation(reference_data = train_prep) %>%
+  arrange(Participant_ID)
+
+############## 6. Check Imputation Results ##############
+common_cols <- intersect(names(train), intersect(names(train_imputed), names(test_imputed)))
+
+data.frame(
+  Variable = common_cols,
+  Train_Before = colSums(is.na(train[common_cols])),
+  Train_After = colSums(is.na(train_imputed[common_cols])),
+  Test_Before = colSums(is.na(test[common_cols])),
+  Test_After = colSums(is.na(test_imputed[common_cols]))
+)
+```
+
+#### Predictors Strongly Associated With General_Health
+
+The three predictors most strongly associated with General_Health are
+Income_Poverty_Ratio, Education, and Race. This is something that I
+would expect because socioeconomic and demographic factors are often
+related to health outcomes. Individuals with higher incomes may have
+better access to healthcare, quality foods, and safe living
+environments. Higher levels of education may be associated with more
+knowledgeable health decisions. Additionally, racial disparities in
+health may reflect differences in access to healthcare and
+discrimination.
+
+The AIC changes also show that including Drinking_Frequency,
+Marital_Status, Gender, Coronary_Heart_Disease, and Angina raise the
+AIC. This suggests that these predictors do not improve model fit enough
+to justify the additional model complexity.
+
+```{r}
+library(nnet)
+library(tidyverse)
+
+train_assoc <- train_imputed %>%
+  select(-Participant_ID, -Age_Bin) %>%
+  drop_na()
+
+full_model <- multinom(General_Health ~ ., data = train_assoc, trace = FALSE, maxit = 1000)
+full_aic <- AIC(full_model)
+predictors <- setdiff(names(train_assoc), "General_Health")
+#Input: A list of predictors, the training dataset, and the AIC of the full multicategorical logit model.
+#Output: A data frame containing each predictor, the full model AIC, the reduced model AIC, and the change in AIC.
+#What it does: Removes one predictor at a time, fits a reduced multicategorical logit model, and calculates the change in AIC.
+predictor_importance <- map_dfr(predictors, function(var) {
+
+  #Remove one predictor from the full model
+  reduced_formula <- reformulate(setdiff(predictors, var), response = "General_Health")
+
+  #Fit the reduced model
+  reduced_model <- multinom(reduced_formula, data = train_assoc, trace = FALSE, maxit = 1000)
+
+  #Calculate change in AIC
+  data.frame(Predictor = var, Full_AIC = full_aic, Reduced_AIC = AIC(reduced_model),
+    Change_AIC = AIC(reduced_model) - full_aic
+  )
+})
+
+#Rank predictors by importance
+predictor_importance <- predictor_importance %>%
+  arrange(desc(Change_AIC))
+
+ggplot(predictor_importance, aes(x = reorder(Predictor, Change_AIC), y = Change_AIC)) +
+  geom_col(fill = "steelblue") +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  coord_flip() +
+  labs(
+    title = "Predictor Importance for Self-Rated Health",
+    x = "Predictor",
+    y = "Change in AIC When Predictor Is Removed"
+  ) +
+  theme_minimal()
+```
+
+#### Model Caveats
+
+Our imputation methods have several limitations that may affect model
+performance. Rule-based imputations rely on age-based assumptions that
+may not accurately represent every individual. Additionally, imputing
+minimum body measurements may underestimate actual measurements, while
+median and mode imputation may reduce variability, weaken relationships
+between predictors, and overlook differences between age groups.
+
+The model is trained exclusively on individuals who provided a response
+for their general health. As a result, individuals who did not respond
+are excluded from the analysis, which may introduce nonresponse bias.
+
+# Numeric Predictors Correlation Analysis
+
+```{r}
+library(dplyr)
+library(ggplot2)
+library(tidyr)
+
+# 1. Select numeric predictors (drop ID/index columns if present)
+predictors <- nhanes_data %>%
+  select(where(is.numeric)) %>%
+  select(-any_of(c("ID", "SEQN", "X")))
+
+# 2. Compute pairwise Pearson correlation matrix
+cor_mat <- cor(predictors, use = "pairwise.complete.obs", method = "pearson")
+
+# Optional: print pairs with strong correlations (|r| >= 0.5, excluding self-correlations)
+var_levels <- colnames(cor_mat)
+
+cor_df <- as.data.frame(as.table(cor_mat), stringsAsFactors = FALSE)
+names(cor_df) <- c("Var1", "Var2", "Correlation")
+
+strong_pairs <- cor_df %>%
+  filter(Var1 != Var2) %>%
+  filter(!is.na(Correlation) & abs(Correlation) >= 0.5) %>%
+  arrange(desc(abs(Correlation)))
+
+print(strong_pairs)
+
+# 3. Order axes so the 1.00 diagonal runs top-left to bottom-right
+cor_df <- cor_df %>%
+  mutate(
+    Var1 = factor(Var1, levels = var_levels),
+    Var2 = factor(Var2, levels = rev(var_levels)),
+    label = ifelse(is.na(Correlation), "NA", sprintf("%.2f", Correlation)),
+    text_color = ifelse(!is.na(Correlation) & abs(Correlation) >= 0.5, "white", "black")
+  )
+
+# 4. Plot correlation heatmap with correlation labels
+ggplot(cor_df, aes(x = Var1, y = Var2, fill = Correlation)) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = label, color = text_color), size = 3, show.legend = FALSE) +
+  scale_color_identity() +
+  scale_fill_gradient2(
+    low = "#2166AC",
+    mid = "white",
+    high = "#B2182B",
+    midpoint = 0,
+    limits = c(-1, 1),
+    na.value = "grey90"
+  ) +
+  labs(
+    title = "NHANES Numeric Predictors Correlation Heatmap",
+    x = NULL,
+    y = NULL,
+    fill = "Pearson r"
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1),
+    panel.grid = element_blank()
+  )
+```
+
+#### The plot above yielded the following findings
+
+-   BMI, Waist Circumference, Weight and Height are highly correlated
+    variables.
+
+    -   As any of the listed variables grow, the others follow.
+
+-   Age has moderate correlation with BMI, Waist Circumference, Height
+    and Weight
+
+    -   As you age, especially in adolescence, your body grows as well,
+        so this is likely a result of maturity, not complete linear
+        growth in the body as you grow older, even into your senior
+        years.
+
+#### What this means for our Analysis
+
+-   We will run a Variance Inflation Factor Test to see which of our
+    correlated features is the most relevant for our analysis
+
+```{r}
+library(dplyr)
+library(VGAM)
+library(car)
+
+nhanes_data <- train_imputed %>%
+  mutate(
+    General_Health = ordered(
+      General_Health,
+      levels = c("Excellent", "Very Good", "Good", "Fair", "Poor")
+    )
+  )
+
+# 1. Check VIF on numeric code of ordered factor (dropping Weight & Height)
+vif_model <- lm(as.numeric(General_Health) ~ BMI + Waist_Circumference + Age,
+                data = nhanes_data)
+vif(vif_model)
+```
+
+#### Interpretations
+
+| Variance Inflation Factor |                     |      |
+|---------------------------|---------------------|------|
+| BMI                       | Waist Circumference | Age  |
+| 9.396                     | 12.700              | 2.26 |
+
+-   Without Height and Weight in our shortened model, there still is a
+    variance inflation factor of close to or greater than 10 for BMI ans
+    Waist circumference. This makes sense as BMI = weight (kg) / height
+    (m)\^2. With this in mind, we should only keep one of them in our
+    data. We'll stick with waist circumference.
+
+    -   We will also drop Age_Bin as it is an exploratory variable that
+        is derived precisely from Age
+
+```{r}
+library(dplyr)
+
+train_imputed <- train_imputed %>% select(-BMI, -Age_Bin)
+test_imputed  <- test_imputed  %>% select(-BMI, -Age_Bin)
+```
+
+# Proportional Odds Interpretation
+
+```{r, Warning = FALSE}
+# Test all candidate predictors in your model formula together
+fit_po  <- vglm(General_Health ~ ., family = cumulative(parallel = TRUE),  data = train_imputed)
+fit_npo <- vglm(General_Health ~ ., family = cumulative(parallel = FALSE), data = train_imputed)
+
+lrtest(fit_po, fit_npo)
+```
+
+-   Initially when Performin a proportion odds test with all of the
+    predictors, we ran into several convergence warning due to high
+    dimensional predictors and rare factor combinations.
+
+    -   We'll use a subset of our predictors to run the analysis
+
+```{r}
+
+# 1. Inspect unconstrained slopes to see which predictor(s) violate parallel slopes
+fit_npo <- vglm(General_Health ~ BMI + Waist_Circumference + Age + Race,
+                family = cumulative(parallel = FALSE),
+                data = nhanes_data)
+coef(fit_npo, matrix = TRUE)
+
+# 2. Example partial proportional odds: allow only Age (or another offending predictor)
+#    to vary across cutpoints while keeping others parallel
+fit_ppo <- vglm(General_Health ~ BMI + Waist_Circumference + Age + Race,
+                family = cumulative(parallel = FALSE ~ Age),
+                data = nhanes_data)
+
+lrtest(fit_npo, fit_ppo)
+```
+
+#### Findings
+
+-   Even with a subset of our predictors, the Proportional Odds does not
+    hold.
+
+    -   Predictors Used: BMI + Waist_Circumference + Age + Race
+
+    -   P-Value: 8.901e-10
+
+-   We will compute a Multi-categorical (nominal) Logit Model
+
+# Multi-Categorical Logit Model
+
+-   Before we perform the Mulit-Categorical below is a table of how many
+    observations are in each category of our target variable. This will
+    give us a read on how or model is doing on metrics.
+
+    ```{r}
+    library(ordinal)
+    library(tidyverse)
+    
+    health_levels <- c(
+      "Poor",
+      "Fair",
+      "Good",
+      "Very Good",
+      "Excellent"
+    )
+
+    train_model <- train_imputed %>%
+      mutate(
+        General_Health = ordered(
+          as.character(General_Health),
+          levels = health_levels
+        )
+      )
+
+    table(train_model$General_Health)
+    ```
+
+
+The predictors that are significant for all responses are: Congestive Hearth Failure No, Stroke No, Drinking Frequency 2 times a week, Drinking Frequency Nearly every day, Drinking Frequency Once a month
+
+```{r}
+library(nnet)
+nominal_model <- multinom(
+  General_Health ~ Gender + Age + Race +
+    Education + Marital_Status + Income_Poverty_Ratio + Height +
+    Arthritis + Congestive_Heart_Failure +
+    Coronary_Heart_Disease + Angina +
+    Heart_Attack + Stroke + Ever_Drank_Alcohol +
+    Drinking_Frequency + Average_Drinks,
+  data = train_model,
+  )
+
+summary(nominal_model)
+
+# Get model coefficients and standard errors
+model_summary <- summary(nominal_model)
+
+# Calculate z-statistics
+z_values <- model_summary$coefficients /
+  model_summary$standard.errors
+
+# Calculate p-values
+p_values <- 2 * pnorm(abs(z_values), lower.tail = FALSE)
+
+# Display statistically significant results
+significant_results <- which(p_values < 0.05, arr.ind = TRUE)
+
+results_table <- data.frame(
+  Health_Category = rownames(p_values)[significant_results[, 1]],
+  Predictor = colnames(p_values)[significant_results[, 2]],
+  Coefficient = model_summary$coefficients[significant_results],
+  P_Value = p_values[significant_results]
+)
+
+results_table
+```
