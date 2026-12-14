@@ -868,3 +868,44 @@ lrtest(fit_npo, fit_ppo)
 
     table(train_model$General_Health)
     ```
+
+
+The predictors that are significant for all responses are: Congestive Hearth Failure No, Stroke No, Drinking Frequency 2 times a week, Drinking Frequency Nearly every day, Drinking Frequency Once a month
+
+```{r}
+library(nnet)
+
+nominal_model <- multinom(
+  General_Health ~ Gender + Age + Race +
+    Education + Marital_Status + Income_Poverty_Ratio + Height +
+    Arthritis + Congestive_Heart_Failure +
+    Coronary_Heart_Disease + Angina +
+    Heart_Attack + Stroke + Ever_Drank_Alcohol +
+    Drinking_Frequency + Average_Drinks,
+  data = train_model,
+  )
+
+summary(nominal_model)
+
+# Get model coefficients and standard errors
+model_summary <- summary(nominal_model)
+
+# Calculate z-statistics
+z_values <- model_summary$coefficients /
+  model_summary$standard.errors
+
+# Calculate p-values
+p_values <- 2 * pnorm(abs(z_values), lower.tail = FALSE)
+
+# Display statistically significant results
+significant_results <- which(p_values < 0.05, arr.ind = TRUE)
+
+results_table <- data.frame(
+  Health_Category = rownames(p_values)[significant_results[, 1]],
+  Predictor = colnames(p_values)[significant_results[, 2]],
+  Coefficient = model_summary$coefficients[significant_results],
+  P_Value = p_values[significant_results]
+)
+
+results_table
+```
