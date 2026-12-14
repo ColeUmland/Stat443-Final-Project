@@ -1,18 +1,20 @@
 ---
 title: "Final"
-names: "Cole Umland, Caleb Dibble, Jadyn Irish"
-output: html_document
+names: Cole Umland, Caleb Dibble, Jadyn Irish
 date: "2026-12-18"
-editor_options: 
-  markdown: 
+output:
+  word_document: default
+  html_document: default
+editor_options:
+  markdown:
     wrap: 72
 ---
 
-```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
+```{r setup, include = FALSE, echo = FALSE}
+knitr::opts_chunk$set(echo = FALSE, include = FALSE)
 ```
 
-```{r}
+```{r, include = FALSE}
 #Loading in the data
 library(nhanesA)
 library(tidyverse)
@@ -316,7 +318,7 @@ For the remaining ages, we used the built in R package to impute the
 missing variables. The package treats the following data types as shown:
 
 | Age | Variable Type | Imputation Technique |
-|------------------|-----------------------------------|------------------|
+|-------------------|-----------------------------------|-------------------|
 | 0-1 | Height, Weight, BMI, Waist Circumference | Minimum observed value, if available |
 | Ages Listed in Rule-Based Imputation Section | Variables Listed in Rule-Based Imputation Section | Age-based rule imputation |
 | All Ages | Binary Categorical Variables | Classification trees |
@@ -669,67 +671,6 @@ data.frame(
 )
 ```
 
-#### Predictors Strongly Associated With General_Health
-
-The three predictors most strongly associated with General_Health are
-Income_Poverty_Ratio, Education, and Race. This is something that I
-would expect because socioeconomic and demographic factors are often
-related to health outcomes. Individuals with higher incomes may have
-better access to healthcare, quality foods, and safe living
-environments. Higher levels of education may be associated with more
-knowledgeable health decisions. Additionally, racial disparities in
-health may reflect differences in access to healthcare and
-discrimination.
-
-The AIC changes also show that including Drinking_Frequency,
-Marital_Status, Gender, Coronary_Heart_Disease, and Angina raise the
-AIC. This suggests that these predictors do not improve model fit enough
-to justify the additional model complexity.
-
-```{r}
-library(nnet)
-library(tidyverse)
-
-train_assoc <- train_imputed %>%
-  select(-Participant_ID, -Age_Bin) %>%
-  drop_na()
-
-full_model <- multinom(General_Health ~ ., data = train_assoc, trace = FALSE, maxit = 1000)
-full_aic <- AIC(full_model)
-predictors <- setdiff(names(train_assoc), "General_Health")
-#Input: A list of predictors, the training dataset, and the AIC of the full multicategorical logit model.
-#Output: A data frame containing each predictor, the full model AIC, the reduced model AIC, and the change in AIC.
-#What it does: Removes one predictor at a time, fits a reduced multicategorical logit model, and calculates the change in AIC.
-predictor_importance <- map_dfr(predictors, function(var) {
-
-  #Remove one predictor from the full model
-  reduced_formula <- reformulate(setdiff(predictors, var), response = "General_Health")
-
-  #Fit the reduced model
-  reduced_model <- multinom(reduced_formula, data = train_assoc, trace = FALSE, maxit = 1000)
-
-  #Calculate change in AIC
-  data.frame(Predictor = var, Full_AIC = full_aic, Reduced_AIC = AIC(reduced_model),
-    Change_AIC = AIC(reduced_model) - full_aic
-  )
-})
-
-#Rank predictors by importance
-predictor_importance <- predictor_importance %>%
-  arrange(desc(Change_AIC))
-
-ggplot(predictor_importance, aes(x = reorder(Predictor, Change_AIC), y = Change_AIC)) +
-  geom_col(fill = "steelblue") +
-  geom_hline(yintercept = 0, linetype = "dashed") +
-  coord_flip() +
-  labs(
-    title = "Predictor Importance for Self-Rated Health",
-    x = "Predictor",
-    y = "Change in AIC When Predictor Is Removed"
-  ) +
-  theme_minimal()
-```
-
 #### Model Caveats
 
 Our imputation methods have several limitations that may affect model
@@ -826,7 +767,7 @@ ggplot(cor_df, aes(x = Var1, y = Var2, fill = Correlation)) +
 -   We will run a Variance Inflation Factor Test to see which of our
     correlated features is the most relevant for our analysis
 
-```{r}
+```{r, Warning = FALSE, Message = FALSE}
 library(dplyr)
 library(VGAM)
 library(car)
@@ -870,7 +811,7 @@ test_imputed  <- test_imputed  %>% select(-BMI, -Age_Bin)
 
 # Proportional Odds Interpretation
 
-```{r, Warning = FALSE}
+```{r, Warning = FALSE, Message = FALSE}
 # Test all candidate predictors in your model formula together
 fit_po  <- vglm(General_Health ~ ., family = cumulative(parallel = TRUE),  data = train_imputed)
 fit_npo <- vglm(General_Health ~ ., family = cumulative(parallel = FALSE), data = train_imputed)
@@ -884,17 +825,18 @@ lrtest(fit_po, fit_npo)
 
     -   We'll use a subset of our predictors to run the analysis
 
-```{r}
-
+```{r, Warning = FALSE, Message = FALSE}
 # 1. Inspect unconstrained slopes to see which predictor(s) violate parallel slopes
-fit_npo <- vglm(General_Health ~ BMI + Waist_Circumference + Age + Race,
+ fit_npo <- vglm(General_Health ~ BMI + Waist_Circumference + Age + Race,
                 family = cumulative(parallel = FALSE),
                 data = nhanes_data)
-coef(fit_npo, matrix = TRUE)
+ coef(fit_npo, matrix = TRUE)
+```
 
+```{r}
 # 2. Example partial proportional odds: allow only Age (or another offending predictor)
 #    to vary across cutpoints while keeping others parallel
-fit_ppo <- vglm(General_Health ~ BMI + Waist_Circumference + Age + Race,
+ fit_ppo <- vglm(General_Health ~ BMI + Waist_Circumference + Age + Race,
                 family = cumulative(parallel = FALSE ~ Age),
                 data = nhanes_data)
 
@@ -918,10 +860,10 @@ lrtest(fit_npo, fit_ppo)
     observations are in each category of our target variable. This will
     give us a read on how or model is doing on metrics.
 
-    ```{r}
+    ```{r, Warning = FALSE, Message = FALSE}
     library(ordinal)
     library(tidyverse)
-    
+
     health_levels <- c(
       "Poor",
       "Fair",
@@ -941,10 +883,75 @@ lrtest(fit_npo, fit_ppo)
     table(train_model$General_Health)
     ```
 
+    #### Predictors Strongly Associated With General_Health
 
-The predictors that are significant for all responses are: Congestive Hearth Failure No, Stroke No, Drinking Frequency 2 times a week, Drinking Frequency Nearly every day, Drinking Frequency Once a month
+    The three predictors most strongly associated with General_Health
+    are Income_Poverty_Ratio, Education, and Race. This is something
+    that I would expect because socioeconomic and demographic factors
+    are often related to health outcomes. Individuals with higher
+    incomes may have better access to healthcare, quality foods, and
+    safe living environments. Higher levels of education may be
+    associated with more knowledgeable health decisions. Additionally,
+    racial disparities in health may reflect differences in access to
+    healthcare and discrimination.
 
-```{r}
+    The AIC changes also show that including Drinking_Frequency,
+    Marital_Status, Gender, Coronary_Heart_Disease, and Angina raise the
+    AIC. This suggests that these predictors do not improve model fit
+    enough to justify the additional model complexity.
+
+    ```{r}
+    library(nnet)
+    library(tidyverse)
+
+    train_assoc <- train_imputed %>%
+      select(-Participant_ID) %>%
+      drop_na()
+
+    full_model <- multinom(General_Health ~ ., data = train_assoc, trace = FALSE, maxit = 1000)
+    full_aic <- AIC(full_model)
+    predictors <- setdiff(names(train_assoc), "General_Health")
+    #Input: A list of predictors, the training dataset, and the AIC of the full multicategorical logit model.
+    #Output: A data frame containing each predictor, the full model AIC, the reduced model AIC, and the change in AIC.
+    #What it does: Removes one predictor at a time, fits a reduced multicategorical logit model, and calculates the change in AIC.
+    predictor_importance <- map_dfr(predictors, function(var) {
+
+      #Remove one predictor from the full model
+      reduced_formula <- reformulate(setdiff(predictors, var), response = "General_Health")
+
+      #Fit the reduced model
+      reduced_model <- multinom(reduced_formula, data = train_assoc, trace = FALSE, maxit = 1000)
+
+      #Calculate change in AIC
+      data.frame(Predictor = var, Full_AIC = full_aic, Reduced_AIC = AIC(reduced_model),
+        Change_AIC = AIC(reduced_model) - full_aic
+      )
+    })
+
+    #Rank predictors by importance
+    predictor_importance <- predictor_importance %>%
+      arrange(desc(Change_AIC))
+
+    ggplot(predictor_importance, aes(x = reorder(Predictor, Change_AIC), y = Change_AIC)) +
+      geom_col(fill = "blue") +
+      geom_hline(yintercept = 0, linetype = "dashed") +
+      coord_flip() +
+      labs(
+        title = "Predictor Importance for Self-Rated Health",
+        x = "Predictor",
+        y = "Change in AIC When Predictor Is Removed"
+      ) +
+      theme_minimal()
+    ```
+
+    # Testing Predictor Significance
+
+-   The predictors that are significant for all levels of our response
+    are: Congestive Hearth Failure No, Stroke No, Drinking Frequency 2
+    times a week, Drinking Frequency Nearly every day, Drinking
+    Frequency Once a month
+
+```{r, Message = FALSE}
 library(nnet)
 nominal_model <- multinom(
   General_Health ~ Gender + Age + Race +
@@ -953,10 +960,10 @@ nominal_model <- multinom(
     Coronary_Heart_Disease + Angina +
     Heart_Attack + Stroke + Ever_Drank_Alcohol +
     Drinking_Frequency + Average_Drinks,
-  data = train_model,
+  data = train_model, Output = FALSE
   )
 
-summary(nominal_model)
+ summary(nominal_model)$AIC
 
 # Get model coefficients and standard errors
 model_summary <- summary(nominal_model)
@@ -978,5 +985,5 @@ results_table <- data.frame(
   P_Value = p_values[significant_results]
 )
 
-results_table
+head(results_table)
 ```
