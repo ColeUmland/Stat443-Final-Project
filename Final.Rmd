@@ -786,11 +786,14 @@ vif(vif_model)
     (m)\^2. With this in mind, we should only keep one of them in our
     data. We'll stick with waist circumference.
 
+    -   We will also drop Age_Bin as it is an exploratory variable that
+        is derived precisely from Age
+
 ```{r}
 library(dplyr)
 
-train_imputed <- train_imputed %>% select(-BMI)
-test_imputed  <- test_imputed  %>% select(-BMI)
+train_imputed <- train_imputed %>% select(-BMI, -Age_Bin)
+test_imputed  <- test_imputed  %>% select(-BMI, -Age_Bin)
 ```
 
 # Proportional Odds Interpretation
