@@ -56,51 +56,63 @@ nhanes_data <- demo %>%
 
 # Introduction
 
-The `nhanesA` library contains modules with information on general health of a sample of individuals. NhanesA also runs on a two year cycle, so we were careful to join only on data from 2017 - 2018.Each dataset contains unique information and we choose four to predict the general health of each individual. We choose to join the modules `demo`, `bmx`, `mcq`, and `alq`. In order, these contain information about demographics, body mass measurements, chronic medical conditions, and alcoholic tendencies. After joining these five datasets, we have 20 predictor variables and 9254 individuals (rows) to use for predictive purposes. Our response variable is `HUQ010`, or health status and it is categorized via Likert scale. (i.e. Poor, Fair, Good, Very Good, Excellent).
+The `nhanesA` library contains modules with information on general
+health of a sample of individuals. NhanesA also runs on a two year
+cycle, so we were careful to join only on data from 2017 - 2018.Each
+dataset contains unique information and we choose four to predict the
+general health of each individual. We choose to join the modules `demo`,
+`bmx`, `mcq`, and `alq`. In order, these contain information about
+demographics, body mass measurements, chronic medical conditions, and
+alcoholic tendencies. After joining these five datasets, we have 20
+predictor variables and 9254 individuals (rows) to use for predictive
+purposes. Our response variable is `HUQ010`, or health status and it is
+categorized via Likert scale. (i.e. Poor, Fair, Good, Very Good,
+Excellent).
 
 #### Which Nhanes modules did we choose and why?
 
 `demo`
 
-- This module contains information on common human demographics, such as
-  age, gender, race, education, marital status and income to poverty
-  ratio.
+-   This module contains information on common human demographics, such
+    as age, gender, race, education, marital status and income to
+    poverty ratio.
 
-- We expect this information can give us broad stroke information about
-  health status trends across our sample. We hope we can use graphs and
-  charts to summarize our findings across these columns
+-   We expect this information can give us broad stroke information
+    about health status trends across our sample. We hope we can use
+    graphs and charts to summarize our findings across these columns
 
 `bmx`
 
-- This module contains information on body mass measurements, such as
-  BMI, Waist circumference, height, and weight.
+-   This module contains information on body mass measurements, such as
+    BMI, Waist circumference, height, and weight.
 
-- We expect this information to give us our most useful predictive
-  capacity as these are well known and measured health metrics and
-  standards.
+-   We expect this information to give us our most useful predictive
+    capacity as these are well known and measured health metrics and
+    standards.
 
 `mcq`
 
-- This module contains information on medical health conditions. Columns
-  in this set include presence of arthritis, congestive heart failure,
-  coronary heart disease, and angina. Also included is if the
-  individuals has had a heart attack or stroke.
+-   This module contains information on medical health conditions.
+    Columns in this set include presence of arthritis, congestive heart
+    failure, coronary heart disease, and angina. Also included is if the
+    individuals has had a heart attack or stroke.
 
-- We expect these metrics to negatively effect individual's health
-  status as theses are chronic health conditions and and/or emergencies
+-   We expect these metrics to negatively effect individual's health
+    status as theses are chronic health conditions and and/or
+    emergencies
 
 `alq`
 
-- This module contains information on alcoholic tendencies including if
-  they have ever drank alcohol, how often they've consumed alcohol in
-  the last year (never, 1-2 times, once a month, 2-3 times a month, once
-  a week, twice a week, 3-4 times a week, nearly every day, and every
-  day), and their average drinks each time they drink.
+-   This module contains information on alcoholic tendencies including
+    if they have ever drank alcohol, how often they've consumed alcohol
+    in the last year (never, 1-2 times, once a month, 2-3 times a month,
+    once a week, twice a week, 3-4 times a week, nearly every day, and
+    every day), and their average drinks each time they drink.
 
-- Our group contains three sober collegiate students and we are
-  interested if drinking can positively effect health status. The New
-  Year is approaching and what better time to try something new if it
-  can positively effect our lives.
+-   Our group contains three sober collegiate students and we are
+    interested if drinking can positively effect health status. The New
+    Year is approaching and what better time to try something new if it
+    can positively effect our lives.
 
 #### Motivation
 
@@ -110,20 +122,21 @@ metrics about health.
 
 #### Warning about joining on `SEQN`
 
-- We decided to join our modules on if we had an individuals health
-  status or not. So we kept every individual across all of our modules
-  if we had their response variable. In doing so, we encountered issues,
-  such as having an individuals alcoholic information, but not their
-  information on medical health conditions. This left our dataset with
-  missing values across multiple columns for certain individuals. This
-  comes from the fact that certain modules are only available to
-  eligible individuals. We only have information in the `alq` module for
-  individuals at or above the age of 18. This comes from standard
-  healthcare practice because asking individuals under 18 about their
-  alcoholic consumption may be disrespectful or redundant.
+-   We decided to join our modules on if we had an individuals health
+    status or not. So we kept every individual across all of our modules
+    if we had their response variable. In doing so, we encountered
+    issues, such as having an individuals alcoholic information, but not
+    their information on medical health conditions. This left our
+    dataset with missing values across multiple columns for certain
+    individuals. This comes from the fact that certain modules are only
+    available to eligible individuals. We only have information in the
+    `alq` module for individuals at or above the age of 18. This comes
+    from standard healthcare practice because asking individuals under
+    18 about their alcoholic consumption may be disrespectful or
+    redundant.
 
-- To address these missing values, we will impute or ignore them on a
-  case to case basis in our "Missing Value Practices" section.
+-   To address these missing values, we will impute or ignore them on a
+    case to case basis in our "Missing Value Practices" section.
 
 ```{r}
 #Making the dataset understandable (removing code names)
@@ -214,7 +227,13 @@ table(nhanes_data$Age_Bin, useNA = "ifany")
 
 # Pipeline
 
-The next step of our analysis is to split our data into our training and testing split. We will split our data 75% into a train subset of our data and 25% of our data into a heldout-test set. This is used so we can train our model on a section of data and model its performance on data the model never saw. By doing this we will see more realistic accuracy and performance metrics about whether or not the model efficiently predicts General_Health.
+The next step of our analysis is to split our data into our training and
+testing split. We will split our data 75% into a train subset of our
+data and 25% of our data into a heldout-test set. This is used so we can
+train our model on a section of data and model its performance on data
+the model never saw. By doing this we will see more realistic accuracy
+and performance metrics about whether or not the model efficiently
+predicts General_Health.
 
 ```{r}
 #Splitting Code into Train and Test
@@ -228,43 +247,57 @@ test <- nhanes_data[-train_index, ]
 
 # Missing Value Practices
 
-Within our pipeline we will handle our missing data. As stated above, certain individuals weren't asked as the question others were due to age. So, we will bin our observations as seen below.
+Within our pipeline we will handle our missing data. As stated above,
+certain individuals weren't asked as the question others were due to
+age. So, we will bin our observations as seen below.
 
 | Bin 1 | Bin 2 | Bin 3 | Bin 4 | Bin 5 | Bin 6 | Bin 7 | Bin 8 |
 |-------|-------|-------|-------|-------|-------|-------|-------|
 | 0-17  | 17-19 | 20-30 | 31-40 | 41-50 | 51-60 | 61-70 | 71-80 |
 
-- We performed MICE separately within each age bin to account for
-  differences in health characteristics across age groups.
+-   We performed MICE separately within each age bin to account for
+    differences in health characteristics across age groups.
 
 #### Rule-Based Imputation
 
-For bin one and two we had an interesting phenomenon where education was less than 9th grade for every individual below 18. To combat this we performed the following imputation before MICE:
+For bin one and two we had an interesting phenomenon where education was
+less than 9th grade for every individual below 18. To combat this we
+performed the following imputation before MICE:
 
-- When it comes to education, we imputed the expected grade that each
-  age should have completed according to our predetermined bins from the
-  original demo module
+-   When it comes to education, we imputed the expected grade that each
+    age should have completed according to our predetermined bins from
+    the original demo module
 
-  - For Age = 0-15: Less than 9th grade
+    -   For Age = 0-15: Less than 9th grade
 
-  - Age = 16: 9th - 11th grade (HS with no diploma)
+    -   Age = 16: 9th - 11th grade (HS with no diploma)
 
-  - Age = 17: 9th - 11th grade (HS with no diploma)
+    -   Age = 17: 9th - 11th grade (HS with no diploma)
 
 Additionally, we made the following imputations prior to MICE:
 
-- Alcohol, Marital, and Body measurements were imputed before mice for
-  certain individuals
+-   Alcohol, Marital, and Body measurements were imputed before mice for
+    certain individuals
 
-  - For Age = 0-18: Ever Drank Alcohol = No
+    -   For Age = 0-18: Ever Drank Alcohol = No
 
-  - Age = 0-18: Drinking Frequency = Never in the last year
+    -   Age = 0-18: Drinking Frequency = Never in the last year
 
-  - Age = 0-18: Average Drinks = 0
+    -   Age = 0-18: Average Drinks = 0
 
-  - Age = 0-20: Marital Status = Never married
+    -   Age = 0-20: Marital Status = Never married
 
-These imputations are based on age-related assumptions that may not be accurate for every individual. However, rule-based imputation are likely more appropriate than MICE when no observed data are available for certain age groups. Without observed values, MICE cannot reliably estimate missing values within these age groups. Using observations from other age groups could introduce bias because behaviors and health characteristics may differ substantially across ages. For example, alcohol consumption data are unavailable for individuals under 18. Using adult drinking behaviors to impute these missing values could overestimate alcohol consumption among younger individuals because the legal drinking age is 21.
+These imputations are based on age-related assumptions that may not be
+accurate for every individual. However, rule-based imputation are likely
+more appropriate than MICE when no observed data are available for
+certain age groups. Without observed values, MICE cannot reliably
+estimate missing values within these age groups. Using observations from
+other age groups could introduce bias because behaviors and health
+characteristics may differ substantially across ages. For example,
+alcohol consumption data are unavailable for individuals under 18. Using
+adult drinking behaviors to impute these missing values could
+overestimate alcohol consumption among younger individuals because the
+legal drinking age is 21.
 
 #### Age Imputation Analysis
 
@@ -272,7 +305,7 @@ For the remaining ages, we used the built in R package to impute the
 missing variables. The package treats the following data types as shown:
 
 | Age | Variable Type | Imputation Technique |
-|------------------|------------------------------------|------------------|
+|------------------|-----------------------------------|------------------|
 | 0-1 | Height, Weight, BMI, Waist Circumference | Minimum observed value, if available |
 | Ages Listed in Rule-Based Imputation Section | Variables Listed in Rule-Based Imputation Section | Age-based rule imputation |
 | All Ages | Binary Categorical Variables | Classification trees |
@@ -282,21 +315,53 @@ missing variables. The package treats the following data types as shown:
 | All Ages | Remaining Numerical NAs | Training median |
 | All Ages | Remaining Categorical NAs | Training mode |
 
-Classification trees were used to impute missing categorical variables because they can account for nonlinear relationships and interactions between predictors without experiencing coefficient convergence problems, which logistic regression struggled with. This was particularly useful for medical conditions that were uncommon within certain age bins.
+Classification trees were used to impute missing categorical variables
+because they can account for nonlinear relationships and interactions
+between predictors without experiencing coefficient convergence
+problems, which logistic regression struggled with. This was
+particularly useful for medical conditions that were uncommon within
+certain age bins.
 
-After performing MICE, any remaining missing numerical values were imputed using the median of the training dataset, while remaining missing categorical values were imputed using the most frequently observed category in the training dataset. These methods were chosen to avoid systematically imputing the smallest numerical value or always selecting the first categorical level.
+After performing MICE, any remaining missing numerical values were
+imputed using the median of the training dataset, while remaining
+missing categorical values were imputed using the most frequently
+observed category in the training dataset. These methods were chosen to
+avoid systematically imputing the smallest numerical value or always
+selecting the first categorical level.
 
 #### Insufficient Observations
 
-To reduce issues during MICE imputation, we excluded variables with insufficient observed values within each age bin. This includes variables with no observed values, only one observed value, or fewer than five observations in any categorical level. These variables were not imputed using Mice, and they were not used as predictors to impute other variables. The remaining missing values were imputed using the median or mode of the training dataset. We chose a minimum of five observations to reduce issues with sparse categorical data. 
+To reduce issues during MICE imputation, we excluded variables with
+insufficient observed values within each age bin. This includes
+variables with no observed values, only one observed value, or fewer
+than five observations in any categorical level. These variables were
+not imputed using Mice, and they were not used as predictors to impute
+other variables. The remaining missing values were imputed using the
+median or mode of the training dataset. We chose a minimum of five
+observations to reduce issues with sparse categorical data.
 
 #### Iterative Missing Value Imputation Explanation
 
-MICE was performed separately within each age bin using one imputation chain and ten iterations. During each iteration, MICE imputes missing values for a variable using the observed and previously imputed values of other eligible predictors. The next iterations update previously imputed values using the most recently available information. After ten iterations, the completed datasets from each age bin were combined into a single dataset for the predictive analysis.
+MICE was performed separately within each age bin using one imputation
+chain and ten iterations. During each iteration, MICE imputes missing
+values for a variable using the observed and previously imputed values
+of other eligible predictors. The next iterations update previously
+imputed values using the most recently available information. After ten
+iterations, the completed datasets from each age bin were combined into
+a single dataset for the predictive analysis.
 
 ### Pipeline Logistics
 
-- We fit our pipeline on our training and test set separately. This was done to avoid leaking information about our test set into our training set through imputation. Imputing using the mean or mode of the set and then splitting would subtly tell our training set about our test set and inflate our predictive analysis. To further prevent data leakage, General_Health was excluded from all imputation models because an individual's general health status would not be known at the time of prediction. Additionally, fallback median and mode values were calculated exclusively from the training dataset and applied to both the training and testing datasets.
+-   We fit our pipeline on our training and test set separately. This
+    was done to avoid leaking information about our test set into our
+    training set through imputation. Imputing using the mean or mode of
+    the set and then splitting would subtly tell our training set about
+    our test set and inflate our predictive analysis. To further prevent
+    data leakage, General_Health was excluded from all imputation models
+    because an individual's general health status would not be known at
+    the time of prediction. Additionally, fallback median and mode
+    values were calculated exclusively from the training dataset and
+    applied to both the training and testing datasets.
 
 ```{r, warning=FALSE, message=FALSE}
 ############## 1. Remove Missing Response Values ##############
@@ -593,12 +658,210 @@ data.frame(
 )
 ```
 
-
-
 #### Model Caveats
 
-Our imputation methods have several limitations that may affect model performance. Rule-based imputations rely on age-based assumptions that may not accurately represent every individual. Additionally, imputing minimum body measurements may underestimate actual measurements, while median and mode imputation may reduce variability, weaken relationships between predictors, and overlook differences between age groups.
+Our imputation methods have several limitations that may affect model
+performance. Rule-based imputations rely on age-based assumptions that
+may not accurately represent every individual. Additionally, imputing
+minimum body measurements may underestimate actual measurements, while
+median and mode imputation may reduce variability, weaken relationships
+between predictors, and overlook differences between age groups.
 
-The model is trained exclusively on individuals who provided a response for their general health. As a result, individuals who did not respond are excluded from the analysis, which may introduce nonresponse bias.
+The model is trained exclusively on individuals who provided a response
+for their general health. As a result, individuals who did not respond
+are excluded from the analysis, which may introduce nonresponse bias.
 
+# Numeric Predictors Correlation Analysis
 
+```{r}
+library(dplyr)
+library(ggplot2)
+library(tidyr)
+
+# 1. Select numeric predictors (drop ID/index columns if present)
+predictors <- nhanes_data %>%
+  select(where(is.numeric)) %>%
+  select(-any_of(c("ID", "SEQN", "X")))
+
+# 2. Compute pairwise Pearson correlation matrix
+cor_mat <- cor(predictors, use = "pairwise.complete.obs", method = "pearson")
+
+# Optional: print pairs with strong correlations (|r| >= 0.5, excluding self-correlations)
+var_levels <- colnames(cor_mat)
+
+cor_df <- as.data.frame(as.table(cor_mat), stringsAsFactors = FALSE)
+names(cor_df) <- c("Var1", "Var2", "Correlation")
+
+strong_pairs <- cor_df %>%
+  filter(Var1 != Var2) %>%
+  filter(!is.na(Correlation) & abs(Correlation) >= 0.5) %>%
+  arrange(desc(abs(Correlation)))
+
+print(strong_pairs)
+
+# 3. Order axes so the 1.00 diagonal runs top-left to bottom-right
+cor_df <- cor_df %>%
+  mutate(
+    Var1 = factor(Var1, levels = var_levels),
+    Var2 = factor(Var2, levels = rev(var_levels)),
+    label = ifelse(is.na(Correlation), "NA", sprintf("%.2f", Correlation)),
+    text_color = ifelse(!is.na(Correlation) & abs(Correlation) >= 0.5, "white", "black")
+  )
+
+# 4. Plot correlation heatmap with correlation labels
+ggplot(cor_df, aes(x = Var1, y = Var2, fill = Correlation)) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = label, color = text_color), size = 3, show.legend = FALSE) +
+  scale_color_identity() +
+  scale_fill_gradient2(
+    low = "#2166AC",
+    mid = "white",
+    high = "#B2182B",
+    midpoint = 0,
+    limits = c(-1, 1),
+    na.value = "grey90"
+  ) +
+  labs(
+    title = "NHANES Numeric Predictors Correlation Heatmap",
+    x = NULL,
+    y = NULL,
+    fill = "Pearson r"
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1),
+    panel.grid = element_blank()
+  )
+```
+
+#### The plot above yielded the following findings
+
+-   BMI, Waist Circumference, Weight and Height are highly correlated
+    variables.
+
+    -   As any of the listed variables grow, the others follow.
+
+-   Age has moderate correlation with BMI, Waist Circumference, Height
+    and Weight
+
+    -   As you age, especially in adolescence, your body grows as well,
+        so this is likely a result of maturity, not complete linear
+        growth in the body as you grow older, even into your senior
+        years.
+
+#### What this means for our Analysis
+
+-   We will run a Variance Inflation Factor Test to see which of our
+    correlated features is the most relevant for our analysis
+
+```{r}
+library(dplyr)
+library(VGAM)
+library(car)
+
+nhanes_data <- train_imputed %>%
+  mutate(
+    General_Health = ordered(
+      General_Health,
+      levels = c("Excellent", "Very Good", "Good", "Fair", "Poor")
+    )
+  )
+
+# 1. Check VIF on numeric code of ordered factor (dropping Weight & Height)
+vif_model <- lm(as.numeric(General_Health) ~ BMI + Waist_Circumference + Age,
+                data = nhanes_data)
+vif(vif_model)
+```
+
+#### Interpretations
+
+| Variance Inflation Factor |                     |      |
+|---------------------------|---------------------|------|
+| BMI                       | Waist Circumference | Age  |
+| 9.396                     | 12.700              | 2.26 |
+
+-   Without Height and Weight in our shortened model, there still is a
+    variance inflation factor of close to or greater than 10 for BMI ans
+    Waist circumference. This makes sense as BMI = weight (kg) / height
+    (m)\^2. With this in mind, we should only keep one of them in our
+    data. We'll stick with waist circumference.
+
+```{r}
+library(dplyr)
+
+train_imputed <- train_imputed %>% select(-BMI)
+test_imputed  <- test_imputed  %>% select(-BMI)
+```
+
+# Proportional Odds Interpretation
+
+```{r, Warning = FALSE}
+# Test all candidate predictors in your model formula together
+fit_po  <- vglm(General_Health ~ ., family = cumulative(parallel = TRUE),  data = train_imputed)
+fit_npo <- vglm(General_Health ~ ., family = cumulative(parallel = FALSE), data = train_imputed)
+
+lrtest(fit_po, fit_npo)
+```
+
+-   Initially when Performin a proportion odds test with all of the
+    predictors, we ran into several convergence warning due to high
+    dimensional predictors and rare factor combinations.
+
+    -   We'll use a subset of our predictors to run the analysis
+
+```{r}
+
+# 1. Inspect unconstrained slopes to see which predictor(s) violate parallel slopes
+fit_npo <- vglm(General_Health ~ BMI + Waist_Circumference + Age + Race,
+                family = cumulative(parallel = FALSE),
+                data = nhanes_data)
+coef(fit_npo, matrix = TRUE)
+
+# 2. Example partial proportional odds: allow only Age (or another offending predictor)
+#    to vary across cutpoints while keeping others parallel
+fit_ppo <- vglm(General_Health ~ BMI + Waist_Circumference + Age + Race,
+                family = cumulative(parallel = FALSE ~ Age),
+                data = nhanes_data)
+
+lrtest(fit_npo, fit_ppo)
+```
+
+#### Findings
+
+-   Even with a subset of our predictors, the Proportional Odds does not
+    hold.
+
+    -   Predictors Used: BMI + Waist_Circumference + Age + Race
+
+    -   P-Value: 8.901e-10
+
+-   We will compute a Multi-categorical (nominal) Logit Model
+
+# Multi-Categorical Logit Model
+
+-   Before we perform the Mulit-Categorical below is a table of how many
+    observations are in each category of our target variable. This will
+    give us a read on how or model is doing on metrics.
+
+    ```{r}
+    library(ordinal)
+    library(tidyverse)
+
+    health_levels <- c(
+      "Poor",
+      "Fair",
+      "Good",
+      "Very Good",
+      "Excellent"
+    )
+
+    train_model <- train_imputed %>%
+      mutate(
+        General_Health = ordered(
+          as.character(General_Health),
+          levels = health_levels
+        )
+      )
+
+    table(train_model$General_Health)
+    ```
