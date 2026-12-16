@@ -679,9 +679,9 @@ library(ggplot2)
 library(tidyr)
 
 # 1. Select numeric predictors (drop ID/index columns if present)
-predictors <- nhanes_data %>%
+predictors <- train_imputed %>%
   select(where(is.numeric)) %>%
-  select(-any_of(c("ID", "SEQN", "X")))
+  select(-any_of(c("Participant_ID")))
 
 # 2. Compute pairwise Pearson correlation matrix
 cor_mat <- cor(predictors, use = "pairwise.complete.obs", method = "pearson")
@@ -759,17 +759,10 @@ library(dplyr)
 library(VGAM)
 library(car)
 
-nhanes_data <- train_imputed %>%
-  mutate(
-    General_Health = ordered(
-      General_Health,
-      levels = c("Excellent", "Very Good", "Good", "Fair", "Poor")
-    )
-  )
+library(car)
 
-# 1. Check VIF on numeric code of ordered factor (dropping Weight & Height)
-vif_model <- lm(as.numeric(General_Health) ~ BMI + Waist_Circumference + Age,
-                data = nhanes_data)
+vif_model <- lm(as.numeric(General_Health) ~ BMI + Waist_Circumference + Age, data = train_imputed)
+
 vif(vif_model)
 ```
 
@@ -794,41 +787,49 @@ library(dplyr)
 
 train_imputed <- train_imputed %>% select(-BMI, -Age_Bin)
 test_imputed  <- test_imputed  %>% select(-BMI, -Age_Bin)
+
+health_levels <- c("Poor", "Fair", "Good", "Very Good", "Excellent")
+
+train_model <- train_imputed %>%
+  select(-any_of(c("Participant_ID", "Age_Bin", "age_bin"))) %>%
+  drop_na()
+
+test_model <- test_imputed %>%
+  select(-any_of(c("Participant_ID", "Age_Bin", "age_bin"))) %>%
+  drop_na()
 ```
 
 # Proportional Odds Interpretation
 
 ```{r, Warning = FALSE, Message = FALSE}
-# Test all candidate predictors in your model formula together
-fit_po  <- vglm(General_Health ~ ., family = cumulative(parallel = TRUE),  data = train_imputed)
-fit_npo <- vglm(General_Health ~ ., family = cumulative(parallel = FALSE), data = train_imputed)
+library(VGAM)
 
+# Proportional odds model
+fit_po_subset <- vglm(
+  General_Health ~ Waist_Circumference + Age + Race,
+  family = cumulative(parallel = TRUE),
+  data = train_model
+)
+
+# Non-proportional odds model
+fit_npo_subset <- vglm(
+  General_Health ~ Waist_Circumference + Age + Race,
+  family = cumulative(parallel = FALSE),
+  data = train_model
+)
+
+lrtest(fit_po_subset, fit_npo_subset)
+
+# Test the proportional odds assumption
 lrtest(fit_po, fit_npo)
 ```
 
--   Initially when Performin a proportion odds test with all of the
+-   Initially when Performing a proportion odds test with all of the
     predictors, we ran into several convergence warning due to high
     dimensional predictors and rare factor combinations.
 
     -   We'll use a subset of our predictors to run the analysis
 
-```{r, Warning = FALSE, Message = FALSE}
-# 1. Inspect unconstrained slopes to see which predictor(s) violate parallel slopes
- fit_npo <- vglm(General_Health ~ BMI + Waist_Circumference + Age + Race,
-                family = cumulative(parallel = FALSE),
-                data = nhanes_data)
- coef(fit_npo, matrix = TRUE)
-```
-
-```{r}
-# 2. Example partial proportional odds: allow only Age (or another offending predictor)
-#    to vary across cutpoints while keeping others parallel
- fit_ppo <- vglm(General_Health ~ BMI + Waist_Circumference + Age + Race,
-                family = cumulative(parallel = FALSE ~ Age),
-                data = nhanes_data)
-
-lrtest(fit_npo, fit_ppo)
-```
 
 #### Findings
 
@@ -837,7 +838,7 @@ lrtest(fit_npo, fit_ppo)
 
     -   Predictors Used: BMI + Waist_Circumference + Age + Race
 
-    -   P-Value: 8.901e-10
+    -   P-Value: 2.2e-16
 
 -   We will compute a Multi-categorical (nominal) Logit Model
 
@@ -850,22 +851,6 @@ lrtest(fit_npo, fit_ppo)
     ```{r, Warning = FALSE, Message = FALSE}
     library(ordinal)
     library(tidyverse)
-
-    health_levels <- c(
-      "Poor",
-      "Fair",
-      "Good",
-      "Very Good",
-      "Excellent"
-    )
-
-    train_model <- train_imputed %>%
-      mutate(
-        General_Health = ordered(
-          as.character(General_Health),
-          levels = health_levels
-        )
-      )
 
     table(train_model$General_Health)
     ```
@@ -891,13 +876,9 @@ enough to justify the additional model complexity.
     library(nnet)
     library(tidyverse)
 
-    train_assoc <- train_imputed %>%
-      select(-Participant_ID) %>%
-      drop_na()
-
-    full_model <- multinom(General_Health ~ ., data = train_assoc, trace = FALSE, maxit = 1000)
+    full_model <- multinom(General_Health ~ ., data = train_model, trace = FALSE, maxit = 1000)
     full_aic <- AIC(full_model)
-    predictors <- setdiff(names(train_assoc), "General_Health")
+    predictors <- setdiff(names(train_model), "General_Health")
     #Input: A list of predictors, the training dataset, and the AIC of the full multicategorical logit model.
     #Output: A data frame containing each predictor, the full model AIC, the reduced model AIC, and the change in AIC.
     #What it does: Removes one predictor at a time, fits a reduced multicategorical logit model, and calculates the change in AIC.
@@ -907,7 +888,7 @@ enough to justify the additional model complexity.
       reduced_formula <- reformulate(setdiff(predictors, var), response = "General_Health")
 
       #Fit the reduced model
-      reduced_model <- multinom(reduced_formula, data = train_assoc, trace = FALSE, maxit = 1000)
+      reduced_model <- multinom(reduced_formula, data = train_model, trace = FALSE, maxit = 1000)
 
       #Calculate change in AIC
       data.frame(Predictor = var, Full_AIC = full_aic, Reduced_AIC = AIC(reduced_model),
@@ -931,7 +912,7 @@ enough to justify the additional model complexity.
       theme_minimal()
     ```
 
-# Testing Predictor Significance
+#### Testing Predictor Significance
 
 -   The predictors that are significant for all levels of our response
     are: Congestive Hearth Failure No, Stroke No, Drinking Frequency 2
@@ -940,24 +921,12 @@ enough to justify the additional model complexity.
 
 ```{r, Message = FALSE}
 library(nnet)
-nominal_model <- multinom(
-  General_Health ~ Gender + Age + Race +
-    Education + Marital_Status + Income_Poverty_Ratio + Height +
-    Arthritis + Congestive_Heart_Failure +
-    Coronary_Heart_Disease + Angina +
-    Heart_Attack + Stroke + Ever_Drank_Alcohol +
-    Drinking_Frequency + Average_Drinks,
-  data = train_model, Output = FALSE
-  )
-
- summary(nominal_model)$AIC
 
 # Get model coefficients and standard errors
-model_summary <- summary(nominal_model)
+model_summary <- summary(full_model)
 
 # Calculate z-statistics
-z_values <- model_summary$coefficients /
-  model_summary$standard.errors
+z_values <- model_summary$coefficients / model_summary$standard.errors
 
 # Calculate p-values
 p_values <- 2 * pnorm(abs(z_values), lower.tail = FALSE)
@@ -972,25 +941,51 @@ results_table <- data.frame(
   P_Value = p_values[significant_results]
 )
 
-head(results_table)
+knitr::kable(results_table, digits = 4)
 ```
+
+#### ANOVA Comparing the Full and Reduced Model
+
+To determine whether removing the five selected predictors significantly reduces model fit, we performed a likelihood ratio test comparing the full and reduced nominal models fitted on the training dataset.
+
+```{r}
+reduced_model <- multinom(General_Health ~ . - Drinking_Frequency - Marital_Status - Gender - Coronary_Heart_Disease - Angina, data = train_model, trace = FALSE, maxit = 1000)
+
+anova_table <- anova(reduced_model, full_model,test = "Chisq")
+
+anova_table$Model <- c("Reduced Model", "Full Model")
+
+knitr::kable(anova_table, digits = 4)
+```
+
+With a p-value of .0034, it can be suggested that our reduced model doesn't out-perform our full model when it comes to accuracy. of unseen data.
+
+#### Ordinal Model Comparison
+
+Although General_Health is an ordinal response variable, the nominal logistic regression model produced a lower AIC (17128.62) than the proportional odds ordinal logistic regression model (17165.51). For this reason our model testing section will use nominal models.
+
+```{r}
+model_comparison <- data.frame(
+  Model = c( "Nominal Logistic Regression", "Ordinal Proportional Odds Regression"),
+  AIC = c(
+    AIC(full_model),
+    AIC(fit_po)
+  )
+)
+
+knitr::kable(model_comparison, digits = 4)
+```
+
+
+# Model Testing
 
 #### Baseline
 
-The baseline predicts the most common General_Health Response in the training set for all categories. The baseline accuracy on the test data is .3072.
-
-```{r}
-#Identify the most common training category
-majority_class <- names(which.max(table(train_model$General_Health)))
-
-#Calculate baseline accuracy
-mean(test_model$General_Health == majority_class)
-```
-
+The baseline predicts the most common General_Health Response in the training set for all categories. The baseline accuracy on the test data is .3072. Our multi-categorical Logit Models will be compared against this baseline.
 
 #### Fit Multi-categorical Logit Model
 
-The accuracy for the saturated model is XXX
+When we fit the Multi-Categorical model on the test set we receive an accuracy of .4504. This is much larger than our baseline accuracy and suggests that our full Multi-categorical model does better. We are no longer judging models based on AIC because our test set uses unseen data and doesn't need a penalty term.
 
 ```{r}
 library(nnet)
@@ -1005,14 +1000,21 @@ test_model <- test_imputed %>%
   select(-any_of(c("Participant_ID", "Age_Bin", "age_bin"))) %>%
   drop_na()
 
+#Baseline
+#Identify the most common training category
+majority_class <- names(which.max(table(train_model$General_Health)))
+
+#Calculate baseline accuracy
+mean(test_model$General_Health == majority_class)
+
 #Fit multi-categorical logit model on training data
-nominal_model <- multinom(General_Health ~ ., data = train_model, trace = FALSE, maxit = 1000)
+full_model <- multinom(General_Health ~ ., data = train_model, trace = FALSE, maxit = 1000)
 
 #Calculate training AIC
-train_aic <- AIC(nominal_model)
+train_aic <- AIC(full_model)
 
 #Predict probabilities on testing data
-test_probs <- predict(nominal_model, newdata = test_model, type = "probs")
+test_probs <- predict(full_model, newdata = test_model, type = "probs")
 
 #Calculate testing log-likelihood
 test_loglik <- sum(log(test_probs[cbind(
@@ -1021,11 +1023,11 @@ test_loglik <- sum(log(test_probs[cbind(
 )]))
 
 #Calculate number of estimated parameters
-k <- nominal_model$edf
+k <- full_model$edf
 
 #Predict health categories on training and testing data
-train_pred <- predict(nominal_model, newdata = train_model, type = "class")
-test_pred <- predict(nominal_model, newdata = test_model, type = "class")
+train_pred <- predict(full_model, newdata = train_model, type = "class")
+test_pred <- predict(full_model, newdata = test_model, type = "class")
 
 #Calculate accuracy
 train_accuracy <- mean(as.character(train_pred) == as.character(train_model$General_Health))
@@ -1036,14 +1038,13 @@ data.frame(
   Dataset = c("Train", "Test"),
   Observations = c(nrow(train_model), nrow(test_model)),
   AIC = c(train_aic, NA),
-  Accuracy = c(train_accuracy, test_accuracy),
-  Log_Likelihood = c(as.numeric(logLik(nominal_model)), test_loglik)
+  Accuracy = c(train_accuracy, test_accuracy)
 )
 ```
 
 #### Confusion Matrix
 
-Explain findings
+The training and testing confusion matrices show similar patterns in classification performance. The model is the best at correctly classifying individuals who report their General_Health as Excellent, followed by those who report Good health. However, the model struggles to correctly classify individuals who report Poor or Fair health: the model frequently predicts that these individuals have Good health instead. This may be due to the smaller number of observations in the Poor and Fair health categories. Additionally, many of the incorrect predictions are in neighboring categories (one level away), suggesting that the model catches on to the ordinal data. The similarities between the training and testing confusion matrices suggest that the model does not exhibit substantial overfitting based on classification performance.
 
 ```{r}
 # Training confusion matrix
@@ -1052,64 +1053,6 @@ table(Actual = train_model$General_Health, Predicted = train_pred)
 # Testing confusion matrix
 table(Actual = test_model$General_Health, Predicted = test_pred)
 ```
-#### Fitting the Reduced Multi-categorical Logit Model
-
-Explain where the reduced model came from.
-
-```{r}
-#Fit reduced model on training data
-reduced_model <- multinom(General_Health ~ . -Drinking_Frequency - Marital_Status - Gender - Coronary_Heart_Disease - Angina, data = train_model, trace = FALSE, maxit = 1000)
-
-#Calculate training AIC
-reduced_aic <- AIC(reduced_model)
-
-#Predict health categories
-reduced_train_pred <- predict(reduced_model, newdata = train_model, type = "class")
-reduced_test_pred <- predict(reduced_model, newdata = test_model, type = "class")
-
-#Calculate accuracy
-reduced_train_accuracy <- mean(as.character(reduced_train_pred) == as.character(train_model$General_Health))
-
-reduced_test_accuracy <- mean(as.character(reduced_test_pred) == as.character(test_model$General_Health))
-
-#Predict probabilities on testing data
-reduced_test_probs <- predict(reduced_model, newdata = test_model, type = "probs")
-
-#Calculate testing log-likelihood
-reduced_test_loglik <- sum(log(reduced_test_probs[cbind(
-  seq_len(nrow(test_model)),
-  match(test_model$General_Health, colnames(reduced_test_probs))
-)]))
-
-#Calculate log loss
-reduced_train_logloss <- -as.numeric(logLik(reduced_model)) / nrow(train_model)
-reduced_test_logloss <- -reduced_test_loglik / nrow(test_model)
-
-model_comparison <- data.frame(
-  Model = c("Full", "Reduced"),
-  Parameters = c(nominal_model$edf, reduced_model$edf),
-  AIC = c(train_aic, reduced_aic),
-  Train_Accuracy = c(train_accuracy, reduced_train_accuracy),
-  Test_Accuracy = c(test_accuracy, reduced_test_accuracy),
-)
-
-knitr::kable(model_comparison, digits = 4)
-
-#Training confusion matrix
-table(Actual = train_model$General_Health, Predicted = reduced_train_pred)
-
-#Testing confusion matrix
-table( Actual = test_model$General_Health, Predicted = reduced_test_pred)
-```
-
-#### AOVA Comparing the Saturated and Reduced Model
-
-Saturated model is significantly better than the reduced model.
-
-```{r}
-anova(reduced_model, nominal_model, test = "Chisq")
-```
-
 
 #### Summary
 
@@ -1125,4 +1068,3 @@ between predictors, and overlook differences between age groups.
 The model is trained exclusively on individuals who provided a response
 for their general health. As a result, individuals who did not respond
 are excluded from the analysis, which may introduce nonresponse bias.
-
