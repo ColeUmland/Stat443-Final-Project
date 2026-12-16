@@ -97,7 +97,7 @@ be cautious when generalizing our conclusions.
 `bmx`
 
 - This module contains information on body mass measurements, such as
-  BMI, Waist circumference, height, and weight.
+  BMI, waist circumference, height, and weight.
 
 - We expect this information to give us our most useful predictive
   capacity as these are well known and measured health metrics and
@@ -110,19 +110,19 @@ be cautious when generalizing our conclusions.
   coronary heart disease, and angina. Also included is if the
   individuals has had a heart attack or stroke.
 
-- We expect these metrics to negatively effect individual's health
+- We expect these metrics to negatively affect individual's health
   status as theses are chronic health conditions and and/or emergencies
 
 `alq`
 
 - This module contains information on alcoholic tendencies including if
-  they have ever drank alcohol, how often they've consumed alcohol in
+  they have ever drunk alcohol, how often they've consumed alcohol in
   the last year (never, 1-2 times, once a month, 2-3 times a month, once
   a week, twice a week, 3-4 times a week, nearly every day, and every
   day), and their average drinks each time they drink.
 
 - Our group contains three sober collegiate students and we are
-  interested if drinking can positively effect health status. The New
+  interested if drinking can positively affect health status. The New
   Year is approaching and what better time to try something new if it
   can positively effect our lives.
 
@@ -137,14 +137,14 @@ metrics about health.
 - We decided to join our modules on if we had an individuals health
   status or not. So we kept every individual across all of our modules
   if we had their response variable. In doing so, we encountered issues,
-  such as having an individuals alcoholic information, but not their
+  such as having an individual's alcohol-related information, but not their
   information on medical health conditions. This left our dataset with
   missing values across multiple columns for certain individuals. This
   comes from the fact that certain modules are only available to
   eligible individuals. We only have information in the `alq` module for
-  individuals at or above the age of 18. This comes from standard
+  individuals age 18 or older. This comes from standard
   healthcare practice because asking individuals under 18 about their
-  alcoholic consumption may be disrespectful or redundant.
+  alcohol consumption may be disrespectful or redundant.
 
 - To address these missing values, we will impute or ignore them on a
   case to case basis in our "Missing Value Practices" section.
@@ -239,7 +239,7 @@ table(nhanes_data$Age_Bin, useNA = "ifany")
 # Pipeline
 
 The next step of our analysis is to split our data into our training and
-testing split. We will split our data 75% into a train subset of our
+testing split. We will split our data so that 75% goes into a training subset of our
 data and 25% of our data into a heldout-test set. This is used so we can
 train our model on a section of data and model its performance on data
 the model never saw. By doing this we will see more realistic accuracy
@@ -259,7 +259,7 @@ test <- nhanes_data[-train_index, ]
 # Missing Value Practices
 
 Within our pipeline we will handle our missing data. As stated above,
-certain individuals weren't asked as the question others were due to
+certain individuals weren't asked the same questions others were due to
 age. So, we will bin our observations as seen below.
 
 | Bin 1 | Bin 2 | Bin 3 | Bin 4 | Bin 5 | Bin 6 | Bin 7 | Bin 8 |
@@ -287,7 +287,7 @@ performed the following imputation before MICE:
 
 Additionally, we made the following imputations prior to MICE:
 
-- Alcohol, Marital, and Body measurements were imputed before mice for
+- Alcohol, Marital, and Body measurements were imputed before MICE for
   certain individuals
 
   - For Age = 0-18: Ever Drank Alcohol = No
@@ -299,7 +299,7 @@ Additionally, we made the following imputations prior to MICE:
   - Age = 0-20: Marital Status = Never married
 
 These imputations are based on age-related assumptions that may not be
-accurate for every individual. However, rule-based imputation are likely
+accurate for every individual. However, rule-based imputations are likely
 more appropriate than MICE when no observed data are available for
 certain age groups. Without observed values, MICE cannot reliably
 estimate missing values within these age groups. Using observations from
@@ -346,7 +346,7 @@ To reduce issues during MICE imputation, we excluded variables with
 insufficient observed values within each age bin. This includes
 variables with no observed values, only one observed value, or fewer
 than five observations in any categorical level. These variables were
-not imputed using Mice, and they were not used as predictors to impute
+not imputed using MICE, and they were not used as predictors to impute
 other variables. The remaining missing values were imputed using the
 median or mode of the training dataset. We chose a minimum of five
 observations to reduce issues with sparse categorical data.
@@ -771,7 +771,7 @@ vif(vif_model)
 | 9.396                     | 12.700              | 2.26 |
 
 - Without Height and Weight in our shortened model, there still is a
-  variance inflation factor of close to or greater than 10 for BMI ans
+  variance inflation factor of close to or greater than 10 for BMI and
   Waist circumference. This makes sense as BMI = weight (kg) / height
   (m)\^2. With this in mind, we should only keep one of them in our
   data. We'll stick with waist circumference.
@@ -819,7 +819,7 @@ lrtest(fit_po_subset, fit_npo_subset)
 ```
 
 - Initially when Performing a proportion odds test with all of the
-  predictors, we ran into several convergence warning due to high
+  predictors, we ran into several convergence warnings due to high
   dimensional predictors and rare factor combinations.
 
   - We'll use a subset of our predictors to run the analysis
@@ -837,7 +837,7 @@ lrtest(fit_po_subset, fit_npo_subset)
 
 # Multi-Categorical Logit Model
 
-- Before we perform the Mulit-Categorical below is a table of how many
+- Before we perform the Mulit-categorical below is a table of how many
   observations are in each category of our target variable. This will
   give us a read on how or model is doing on metrics.
 
@@ -910,7 +910,7 @@ ggplot(predictor_importance, aes(x = reorder(Predictor, Change_AIC), y = Change_
 #### Testing Predictor Significance
 
 - The predictors that are significant for all levels of our response
-  are: Congestive Hearth Failure No, Stroke No, Drinking Frequency 2
+  are: Congestive Heart Failure No, Stroke No, Drinking Frequency 2
   times a week, Drinking Frequency Nearly every day, Drinking Frequency
   Once a month
 
@@ -956,7 +956,7 @@ knitr::kable(anova_table, digits = 4)
 ```
 
 - With a p-value of .0616, we do not have significant evidence that the
-  full model out performs the reduced model. For this reason, we will
+  full model outperforms the reduced model. For this reason, we will
   continue forward with the reduced model.
 
 #### Ordinal & Nominal Model Comparison
@@ -965,7 +965,7 @@ Although General_Health is an ordinal response variable, the nominal
 logistic regression model produced a lower AIC (17068.86) than the
 ordinal logistic regression model (17832.34). This difference in AIC
 further restates how our proportional odds test doesn't hold, and that
-the better fit of the nominal model out-weighs the additional predictors
+the better fit of the nominal model outweighs the additional predictors
 of the multi-categorical logistic regression model. Given this, we will
 use the nominal model in our testing section.
 
@@ -987,12 +987,12 @@ knitr::kable(model_comparison, digits = 4)
 
 The baseline predicts the most common General_Health Response in the
 training set for all categories. The baseline accuracy on the test data
-is .3072. Our multi-categorical Logit Models will be compared against
+is .3072. Our multi-categorical logit models will be compared against
 this baseline.
 
 #### Fit Multi-categorical Logit Model
 
-When we fit the Multi-Categorical model on the test set we receive an
+When we fit the Multi-categorical model on the test set we receive an
 accuracy of 0.4513. This is much larger than our baseline accuracy and
 suggests that our reduced Multi-categorical model does better. We are no
 longer judging models based on AIC because our test set uses unseen data
@@ -1092,7 +1092,7 @@ Our model was trained and tested exclusively on NHANES data collected between 20
 
 We were given a multi-categorical classification problem with the goal
 of predicting general health status. We merged four data modules
-together to form our data set. The modules themselves were only given to
+together to form our dataset. The modules themselves were only given to
 individuals based on age, so we imputed missing values to individuals
 who were never asked certain questions. However, there were still
 missing values in the data, and we imputed those values via appropriate
@@ -1140,7 +1140,4 @@ model is recognizing the ordinal structure of the data.
   process we could send reminders to fill the responses. Otherwise we
   could apply statistical weighting could help underrepresented groups.
 
-- This could also be expanded by combining years or comparing across
-  different years. Our analysis runs on data from 2017 - 2018. We could
-  compare analysis across years or run our analysis over multiple years
-  as well.
+- This project could also be expanded by combining data from multiple years or comparing results across different years. Our current analysis uses data from 2017–2018. Future research could compare results across different time periods to determine whether the relationships between predictors and general health change over time.
