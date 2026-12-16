@@ -837,7 +837,7 @@ lrtest(fit_po_subset, fit_npo_subset)
 
 # Multi-Categorical Logit Model
 
-- Before we perform the Mulit-categorical below is a table of how many
+- Before we perform the Multi-categorical below is a table of how many
   observations are in each category of our target variable. This will
   give us a read on how or model is doing on metrics.
 
