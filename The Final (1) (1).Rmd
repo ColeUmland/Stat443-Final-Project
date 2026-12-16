@@ -86,46 +86,45 @@ be cautious when generalizing our conclusions.
 
 `demo`
 
--   This module contains information on common human demographics, such
-    as age, gender, race, education, marital status and income to
-    poverty ratio.
+- This module contains information on common human demographics, such as
+  age, gender, race, education, marital status and income to poverty
+  ratio.
 
--   We expect this information can give us broad stroke information
-    about health status trends across our sample. We hope we can use
-    graphs and charts to summarize our findings across these columns
+- We expect this information can give us broad stroke information about
+  health status trends across our sample. We hope we can use graphs and
+  charts to summarize our findings across these columns
 
 `bmx`
 
--   This module contains information on body mass measurements, such as
-    BMI, Waist circumference, height, and weight.
+- This module contains information on body mass measurements, such as
+  BMI, Waist circumference, height, and weight.
 
--   We expect this information to give us our most useful predictive
-    capacity as these are well known and measured health metrics and
-    standards.
+- We expect this information to give us our most useful predictive
+  capacity as these are well known and measured health metrics and
+  standards.
 
 `mcq`
 
--   This module contains information on medical health conditions.
-    Columns in this set include presence of arthritis, congestive heart
-    failure, coronary heart disease, and angina. Also included is if the
-    individuals has had a heart attack or stroke.
+- This module contains information on medical health conditions. Columns
+  in this set include presence of arthritis, congestive heart failure,
+  coronary heart disease, and angina. Also included is if the
+  individuals has had a heart attack or stroke.
 
--   We expect these metrics to negatively effect individual's health
-    status as theses are chronic health conditions and and/or
-    emergencies
+- We expect these metrics to negatively effect individual's health
+  status as theses are chronic health conditions and and/or emergencies
 
 `alq`
 
--   This module contains information on alcoholic tendencies including
-    if they have ever drank alcohol, how often they've consumed alcohol
-    in the last year (never, 1-2 times, once a month, 2-3 times a month,
-    once a week, twice a week, 3-4 times a week, nearly every day, and
-    every day), and their average drinks each time they drink.
+- This module contains information on alcoholic tendencies including if
+  they have ever drank alcohol, how often they've consumed alcohol in
+  the last year (never, 1-2 times, once a month, 2-3 times a month, once
+  a week, twice a week, 3-4 times a week, nearly every day, and every
+  day), and their average drinks each time they drink.
 
--   Our group contains three sober collegiate students and we are
-    interested if drinking can positively effect health status. The New
-    Year is approaching and what better time to try something new if it
-    can positively effect our lives.
+- Our group contains three sober collegiate students and we are
+  interested if drinking can positively effect health status. The New
+  Year is approaching and what better time to try something new if it
+  can positively effect our lives.
 
 #### Motivation
 
@@ -135,21 +134,20 @@ metrics about health.
 
 #### Warning about joining on `SEQN`
 
--   We decided to join our modules on if we had an individuals health
-    status or not. So we kept every individual across all of our modules
-    if we had their response variable. In doing so, we encountered
-    issues, such as having an individuals alcoholic information, but not
-    their information on medical health conditions. This left our
-    dataset with missing values across multiple columns for certain
-    individuals. This comes from the fact that certain modules are only
-    available to eligible individuals. We only have information in the
-    `alq` module for individuals at or above the age of 18. This comes
-    from standard healthcare practice because asking individuals under
-    18 about their alcoholic consumption may be disrespectful or
-    redundant.
+- We decided to join our modules on if we had an individuals health
+  status or not. So we kept every individual across all of our modules
+  if we had their response variable. In doing so, we encountered issues,
+  such as having an individuals alcoholic information, but not their
+  information on medical health conditions. This left our dataset with
+  missing values across multiple columns for certain individuals. This
+  comes from the fact that certain modules are only available to
+  eligible individuals. We only have information in the `alq` module for
+  individuals at or above the age of 18. This comes from standard
+  healthcare practice because asking individuals under 18 about their
+  alcoholic consumption may be disrespectful or redundant.
 
--   To address these missing values, we will impute or ignore them on a
-    case to case basis in our "Missing Value Practices" section.
+- To address these missing values, we will impute or ignore them on a
+  case to case basis in our "Missing Value Practices" section.
 
 ```{r}
 #Making the dataset understandable (removing code names)
@@ -268,8 +266,8 @@ age. So, we will bin our observations as seen below.
 |-------|-------|-------|-------|-------|-------|-------|-------|
 | 0-17  | 17-19 | 20-30 | 31-40 | 41-50 | 51-60 | 61-70 | 71-80 |
 
--   We performed MICE separately within each age bin to account for
-    differences in health characteristics across age groups.
+- We performed MICE separately within each age bin to account for
+  differences in health characteristics across age groups.
 
 #### Rule-Based Imputation
 
@@ -277,28 +275,28 @@ For bin one and two we had an interesting phenomenon where education was
 less than 9th grade for every individual below 18. To combat this we
 performed the following imputation before MICE:
 
--   When it comes to education, we imputed the expected grade that each
-    age should have completed according to our predetermined bins from
-    the original demo module
+- When it comes to education, we imputed the expected grade that each
+  age should have completed according to our predetermined bins from the
+  original demo module
 
-    -   For Age = 0-15: Less than 9th grade
+  - For Age = 0-15: Less than 9th grade
 
-    -   Age = 16: 9th - 11th grade (HS with no diploma)
+  - Age = 16: 9th - 11th grade (HS with no diploma)
 
-    -   Age = 17: 9th - 11th grade (HS with no diploma)
+  - Age = 17: 9th - 11th grade (HS with no diploma)
 
 Additionally, we made the following imputations prior to MICE:
 
--   Alcohol, Marital, and Body measurements were imputed before mice for
-    certain individuals
+- Alcohol, Marital, and Body measurements were imputed before mice for
+  certain individuals
 
-    -   For Age = 0-18: Ever Drank Alcohol = No
+  - For Age = 0-18: Ever Drank Alcohol = No
 
-    -   Age = 0-18: Drinking Frequency = Never in the last year
+  - Age = 0-18: Drinking Frequency = Never in the last year
 
-    -   Age = 0-18: Average Drinks = 0
+  - Age = 0-18: Average Drinks = 0
 
-    -   Age = 0-20: Marital Status = Never married
+  - Age = 0-20: Marital Status = Never married
 
 These imputations are based on age-related assumptions that may not be
 accurate for every individual. However, rule-based imputation are likely
@@ -365,16 +363,16 @@ a single dataset for the predictive analysis.
 
 ### Pipeline Logistics
 
--   We fit our pipeline on our training and test set separately. This
-    was done to avoid leaking information about our test set into our
-    training set through imputation. Imputing using the mean or mode of
-    the set and then splitting would subtly tell our training set about
-    our test set and inflate our predictive analysis. To further prevent
-    data leakage, General_Health was excluded from all imputation models
-    because an individual's general health status would not be known at
-    the time of prediction. Additionally, fallback median and mode
-    values were calculated exclusively from the training dataset and
-    applied to both the training and testing datasets.
+- We fit our pipeline on our training and test set separately. This was
+  done to avoid leaking information about our test set into our training
+  set through imputation. Imputing using the mean or mode of the set and
+  then splitting would subtly tell our training set about our test set
+  and inflate our predictive analysis. To further prevent data leakage,
+  General_Health was excluded from all imputation models because an
+  individual's general health status would not be known at the time of
+  prediction. Additionally, fallback median and mode values were
+  calculated exclusively from the training dataset and applied to both
+  the training and testing datasets.
 
 ```{r, warning=FALSE, message=FALSE}
 ############## 1. Remove Missing Response Values ##############
@@ -736,23 +734,22 @@ ggplot(cor_df, aes(x = Var1, y = Var2, fill = Correlation)) +
 
 #### The plot above yielded the following findings
 
--   BMI, Waist Circumference, Weight and Height are highly correlated
-    variables.
+- BMI, Waist Circumference, Weight and Height are highly correlated
+  variables.
 
-    -   As any of the listed variables grow, the others follow.
+  - As any of the listed variables grow, the others follow.
 
--   Age has moderate correlation with BMI, Waist Circumference, Height
-    and Weight
+- Age has moderate correlation with BMI, Waist Circumference, Height and
+  Weight
 
-    -   As you age, especially in adolescence, your body grows as well,
-        so this is likely a result of maturity, not complete linear
-        growth in the body as you grow older, even into your senior
-        years.
+  - As you age, especially in adolescence, your body grows as well, so
+    this is likely a result of maturity, not complete linear growth in
+    the body as you grow older, even into your senior years.
 
 #### What this means for our Analysis
 
--   We will run a Variance Inflation Factor Test to see which of our
-    correlated features is the most relevant for our analysis
+- We will run a Variance Inflation Factor Test to see which of our
+  correlated features is the most relevant for our analysis
 
 ```{r, Warning = FALSE, Message = FALSE}
 library(dplyr)
@@ -773,14 +770,14 @@ vif(vif_model)
 | BMI                       | Waist Circumference | Age  |
 | 9.396                     | 12.700              | 2.26 |
 
--   Without Height and Weight in our shortened model, there still is a
-    variance inflation factor of close to or greater than 10 for BMI ans
-    Waist circumference. This makes sense as BMI = weight (kg) / height
-    (m)\^2. With this in mind, we should only keep one of them in our
-    data. We'll stick with waist circumference.
+- Without Height and Weight in our shortened model, there still is a
+  variance inflation factor of close to or greater than 10 for BMI ans
+  Waist circumference. This makes sense as BMI = weight (kg) / height
+  (m)\^2. With this in mind, we should only keep one of them in our
+  data. We'll stick with waist circumference.
 
-    -   We will also drop Age_Bin as it is an exploratory variable that
-        is derived precisely from Age
+  - We will also drop Age_Bin as it is an exploratory variable that is
+    derived precisely from Age
 
 ```{r}
 library(dplyr)
@@ -821,35 +818,35 @@ fit_npo_subset <- vglm(
 lrtest(fit_po_subset, fit_npo_subset)
 ```
 
--   Initially when Performing a proportion odds test with all of the
-    predictors, we ran into several convergence warning due to high
-    dimensional predictors and rare factor combinations.
+- Initially when Performing a proportion odds test with all of the
+  predictors, we ran into several convergence warning due to high
+  dimensional predictors and rare factor combinations.
 
-    -   We'll use a subset of our predictors to run the analysis
+  - We'll use a subset of our predictors to run the analysis
 
 #### Findings
 
--   Even with a subset of our predictors, the Proportional Odds does not
-    hold.
+- Even with a subset of our predictors, the Proportional Odds does not
+  hold.
 
-    -   Predictors Used: BMI + Waist_Circumference + Age + Race
+  - Predictors Used: BMI + Waist_Circumference + Age + Race
 
-    -   P-Value: 2.2e-16
+  - P-Value: 2.2e-16
 
--   We will compute a Multi-categorical (nominal) Logit Model
+- We will compute a Multi-categorical (nominal) Logit Model
 
 # Multi-Categorical Logit Model
 
--   Before we perform the Mulit-Categorical below is a table of how many
-    observations are in each category of our target variable. This will
-    give us a read on how or model is doing on metrics.
+- Before we perform the Mulit-Categorical below is a table of how many
+  observations are in each category of our target variable. This will
+  give us a read on how or model is doing on metrics.
 
-    ```{r, Warning = FALSE, Message = FALSE}
-    library(ordinal)
-    library(tidyverse)
+  ```{r, Warning = FALSE, Message = FALSE}
+  library(ordinal)
+  library(tidyverse)
 
-    table(train_model$General_Health)
-    ```
+  table(train_model$General_Health)
+  ```
 
 #### Predictors Strongly Associated With General_Health
 
@@ -864,9 +861,11 @@ health may reflect differences in access to healthcare and
 discrimination.
 
 The AIC changes also show that including Drinking_Frequency,
-Marital_Status, Gender, Coronary_Heart_Disease, and Angina raise the
+Marital_Status, Height, Weight, and Coronary_Heart_Disease raise the
 AIC. This suggests that these predictors do not improve model fit enough
-to justify the additional model complexity.
+to justify the additional model complexity. We will later test this by
+comparing the full model with a reduced model that does not contain
+these predictors.
 
 ```{r}
 library(nnet)
@@ -910,10 +909,10 @@ ggplot(predictor_importance, aes(x = reorder(Predictor, Change_AIC), y = Change_
 
 #### Testing Predictor Significance
 
--   The predictors that are significant for all levels of our response
-    are: Congestive Hearth Failure No, Stroke No, Drinking Frequency 2
-    times a week, Drinking Frequency Nearly every day, Drinking
-    Frequency Once a month
+- The predictors that are significant for all levels of our response
+  are: Congestive Hearth Failure No, Stroke No, Drinking Frequency 2
+  times a week, Drinking Frequency Nearly every day, Drinking Frequency
+  Once a month
 
 ```{r, Message = FALSE, Warning = FALSE}
 library(nnet)
@@ -947,7 +946,7 @@ reduces model fit, we performed a likelihood ratio test comparing the
 full and reduced nominal models fitted on the training dataset.
 
 ```{r}
-reduced_model <- multinom(General_Health ~ . - Drinking_Frequency - Marital_Status - Gender - Coronary_Heart_Disease - Angina, data = train_model, trace = FALSE, maxit = 1000)
+reduced_model <- multinom(General_Health ~ . - Drinking_Frequency - Marital_Status - Height - Weight - Coronary_Heart_Disease, data = train_model, trace = FALSE, maxit = 1000)
 
 anova_table <- anova(reduced_model, full_model,test = "Chisq")
 
@@ -956,22 +955,25 @@ anova_table$Model <- c("Reduced Model", "Full Model")
 knitr::kable(anova_table, digits = 4)
 ```
 
--   With a p-value of .0034, it can be suggested that our reduced model
-    doesn't out-perform our full model when it comes to accuracy of
-    unseen data.
+- With a p-value of .0616, we do not have significant evidence that the
+  full model out performs the reduced model. For this reason, we will
+  continue forward with the reduced model.
 
-#### Ordinal Model Comparison
+#### Ordinal & Nominal Model Comparison
 
 Although General_Health is an ordinal response variable, the nominal
-logistic regression model produced a lower AIC (17121.52) than the
-proportional odds ordinal logistic regression model (17832.34). For this
-reason our model testing section will use nominal models.
+logistic regression model produced a lower AIC (17068.86) than the
+ordinal logistic regression model (17832.34). This difference in AIC
+further restates how our proportional odds test doesn't hold, and that
+the better fit of the nominal model out-weighs the additional predictors
+of the multi-categorical logistic regression model. Given this, we will
+use the nominal model in our testing section.
 
 ```{r}
 model_comparison <- data.frame(
   Model = c( "Nominal Logistic Regression", "Ordinal Proportional Odds Regression"),
   AIC = c(
-    AIC(full_model),
+    AIC(reduced_model),
     AIC(fit_po_subset), set.seed(443)
   )
 )
@@ -991,8 +993,8 @@ this baseline.
 #### Fit Multi-categorical Logit Model
 
 When we fit the Multi-Categorical model on the test set we receive an
-accuracy of .4504. This is much larger than our baseline accuracy and
-suggests that our full Multi-categorical model does better. We are no
+accuracy of 0.4513. This is much larger than our baseline accuracy and
+suggests that our reduced Multi-categorical model does better. We are no
 longer judging models based on AIC because our test set uses unseen data
 and doesn't need a penalty term.
 
@@ -1017,26 +1019,14 @@ majority_class <- names(which.max(table(train_model$General_Health)))
 mean(test_model$General_Health == majority_class)
 
 #Fit multi-categorical logit model on training data
-full_model <- multinom(General_Health ~ ., data = train_model, trace = FALSE, maxit = 1000)
+reduced_model <- multinom(General_Health ~ . - Drinking_Frequency - Marital_Status - Height - Weight - Coronary_Heart_Disease, data = train_model, trace = FALSE, maxit = 1000)
 
 #Calculate training AIC
-train_aic <- AIC(full_model)
-
-#Predict probabilities on testing data
-test_probs <- predict(full_model, newdata = test_model, type = "probs")
-
-#Calculate testing log-likelihood
-test_loglik <- sum(log(test_probs[cbind(
-  seq_len(nrow(test_model)),
-  match(test_model$General_Health, colnames(test_probs))
-)]))
-
-#Calculate number of estimated parameters
-k <- full_model$edf
+train_aic <- AIC(reduced_model)
 
 #Predict health categories on training and testing data
-train_pred <- predict(full_model, newdata = train_model, type = "class")
-test_pred <- predict(full_model, newdata = test_model, type = "class")
+train_pred <- predict(reduced_model, newdata = train_model, type = "class")
+test_pred <- predict(reduced_model, newdata = test_model, type = "class")
 
 #Calculate accuracy
 train_accuracy <- mean(as.character(train_pred) == as.character(train_model$General_Health))
@@ -1074,7 +1064,7 @@ table(Actual = train_model$General_Health, Predicted = train_pred)
 table(Actual = test_model$General_Health, Predicted = test_pred)
 ```
 
-#### Model Caveats
+#### Model Caveats and Limitations
 
 Our imputation methods have several limitations that may affect model
 performance. Rule-based imputations rely on age-based assumptions that
@@ -1087,35 +1077,70 @@ The model is trained exclusively on individuals who provided a response
 for their general health. As a result, individuals who did not respond
 are excluded from the analysis, which may introduce nonresponse bias.
 
+General_Health is a self-reported response variable rather than an objective measurement of health. Individuals with similar medical conditions and demographic characteristics may report different levels of general health based on their personal perceptions.
+
+It is important to note that NHANES is a complex survey design, not a
+simple random sample. This means the data come with sample weights and
+design variables meant to be used for design-based inference. However,
+for this project, we treated the data as if it were a simple random
+sample. By treating the NHANES data as a simple random sample, we ignore
+the sample weights and design variables.
+
+Our model was trained and tested exclusively on NHANES data collected between 2017 and 2018. Changes in healthcare accessibility and socioeconomic conditions may limit the model's ability to accurately predict general health in more recent populations.
+
 # Summary
 
 We were given a multi-categorical classification problem with the goal
 of predicting general health status. We merged four data modules
-together to form our dataset. The modules themselves were only given to
+together to form our data set. The modules themselves were only given to
 individuals based on age, so we imputed missing values to individuals
-who were never asked certain questions. After this there were still
+who were never asked certain questions. However, there were still
 missing values in the data, and we imputed those values via appropriate
 techniques given the variable types.
 
 To see if we could use the same predictors for all of the categories, we
 performed a proportional-odds test. The results of this test on just a
 subset of our predictors still failed, suggesting we needed different
-predictor variables for our five general health categories.
+predictor variables for our five general health categories. After
+testing which predictors raised our AIC, we created a reduced model that
+removed five predictors. Using an ANOVA test we compared the full and
+reduced nominal models, and the full model did not provide significant
+evidence of performing better. For this reason, we used the reduced
+model for testing.
+
+We then tested both a nominal and ordinal multi-categorical logit model.
+Despite our response variable being ordinal, our nominal model
+outperformed our multi-categorical logit model via AIC. We chose our
+nominal model to be our model that we test.
 
 We established a baseline model of always predicting the most common
-health status class (`Good`). This yielded an accuracy of 30.7%. Our
-model had to beat this number. We then tested both a nominal and ordinal
-mulitcategorical logit model. \_\_\_\_\_\_\_\_\_\_\_\_\_
+health status class (Good). This yielded an accuracy of 30.7%. Our model
+had to beat this number. When we ran the reduced nominal model on our
+testing data, we received an accuracy of 45.13%. This is a significant
+improvement from our baseline model.
 
-#### Limitations
-
--   Our imputation methodology makes assumptions about age and may not
-    be accurate.
-
--   Individuals who did not respond to the survey introduce a
-    non-response bias that may hinder our independent assumptions that
-    we make.
+Even with the improvement, our model still had errors. Our model
+struggles to predict cases where health status is reported as Fair or
+Poor. These are the least frequently reported categories, and our model
+commonly predicts these cases as having Good health. Furthermore, our
+model's classification errors are commonly one category away, either
+above or below the actual reported health status, suggesting the nominal
+model is recognizing the ordinal structure of the data.
 
 #### Next Steps
 
--   If we had more time on this project we may have
+- If we had more time on this project we may have used other modules to
+  find predictors. There are many other modules in NHanes data such as
+  diabetes, physical activity, smoking-cigarette use and many others
+  that could have been useful predictors.
+
+- Another action would be to take into account non-response bias.
+  Non-response can hinder the independent assumptions and we would look
+  into a few different possibilities to fix this. In the data collection
+  process we could send reminders to fill the responses. Otherwise we
+  could apply statistical weighting could help underrepresented groups.
+
+- This could also be expanded by combining years or comparing across
+  different years. Our analysis runs on data from 2017 - 2018. We could
+  compare analysis across years or run our analysis over multiple years
+  as well.
